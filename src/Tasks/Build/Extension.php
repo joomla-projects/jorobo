@@ -153,7 +153,7 @@ class Extension extends Base
 
                     while ($plugin = readdir($hdl2)) {
                         // Only folders
-                        $p2 = $path . "/" . $entry;
+                        $p2 = $path . "/" . $entry . "/" . $plugin;
 
                         if (substr($plugin, 0, 1) == '.') {
                             continue;
