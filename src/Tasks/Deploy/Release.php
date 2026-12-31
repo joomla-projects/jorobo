@@ -41,6 +41,12 @@ class Release extends Base
 
         $this->printTaskInfo('Creating package ' . $this->getJConfig()->extension . " " . $this->getJConfig()->version);
 
+        $tagError = $this->checkTagIsNew($remote, $version);
+
+        if ($tagError !== null) {
+            return Result::error($this, $tagError);
+        }
+
         $latest_release = $this->getLatestReleases();
         $pulls          = $this->getAllRepoPulls();
 
@@ -48,19 +54,35 @@ class Release extends Base
 
         $this->changelogUpdate($changes);
 
-        $this->taskGitStack()
-            ->add('CHANGELOG.md')
-            ->commit("Prepare for release version " . $version)
-            ->push($remote, $branch)
-            ->run();
+        $git = $this->taskGitStack()->stopOnFail();
+
+        // Without changes the changelog is unchanged and there is nothing to commit
+        if (!empty($changes)) {
+            $git->add('CHANGELOG.md')
+                ->commit("Prepare for release version " . $version);
+        }
+
+        // Push the commit that is going to be tagged, even if the release branch isn't checked out locally
+        $result = $git->push($remote, 'HEAD:' . $branch)->run();
+
+        if (!$result->wasSuccessful()) {
+            return Result::error($this, 'Committing and pushing the release to ' . $remote . '/' . $branch . ' failed: ' . $result->getMessage());
+        }
 
         $this->printTaskInfo("Creating github tag: $version");
 
-        $this->taskGitStack()
+        $result = $this->taskGitStack()
             ->stopOnFail()
             ->tag($version)
             ->push($remote, $version)
             ->run();
+
+        if (!$result->wasSuccessful()) {
+            // Remove the local tag again, so the release can be retried once the problem is solved
+            $this->taskExec('git tag -d ' . escapeshellarg($version))->printOutput(false)->run();
+
+            return Result::error($this, 'Creating and pushing the tag ' . $version . ' failed: ' . $result->getMessage());
+        }
 
         $this->printTaskInfo("Tag created: $version and published at $owner/$repository");
 
@@ -85,6 +107,43 @@ class Release extends Base
         $this->uploadToGithub($version, $this->getJConfig()->github->token, $response->upload_url);
 
         return Result::success($this);
+    }
+
+    /**
+     * Check that the release tag exists neither locally nor on the remote
+     *
+     * @param   string  $remote   The git remote
+     * @param   string  $version  The version, which is used as tag name
+     *
+     * @return  ?string  The error message or null if the tag doesn't exist yet
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function checkTagIsNew($remote, $version)
+    {
+        $tag = 'refs/tags/' . $version;
+
+        $local = $this->taskExec('git rev-parse -q --verify ' . escapeshellarg($tag))
+            ->printOutput(false)
+            ->run();
+
+        if ($local->wasSuccessful()) {
+            return 'The tag ' . $version . ' already exists in the local repository';
+        }
+
+        $remoteTags = $this->taskExec('git ls-remote --tags ' . escapeshellarg($remote) . ' ' . escapeshellarg($tag))
+            ->printOutput(false)
+            ->run();
+
+        if (!$remoteTags->wasSuccessful()) {
+            return 'Could not read the tags of ' . $remote . ': ' . $remoteTags->getMessage();
+        }
+
+        if (trim($remoteTags->getMessage()) !== '') {
+            return 'The tag ' . $version . ' already exists on ' . $remote;
+        }
+
+        return null;
     }
 
     /**
