@@ -57,7 +57,9 @@ class RectorCommand extends Command
         $io->info('Adding Rector to the setup including initial rector.php and Joomla-specific rules.');
         $this->io = $io;
 
-        exec('cd ' . JPATH_ROOT . ' && composer require --dev rector/rector joomla-projects/jrector joomla-projects/typehints');
+        if (!$this->composerRequire(['rector/rector', 'joomla-projects/jrector', 'joomla-projects/typehints'])) {
+            return Command::FAILURE;
+        }
 
         if (!is_file(JPATH_ROOT . '/rector.php')) {
             $this->io->writeln('Copying default rector.php to project root.');
@@ -67,6 +69,38 @@ class RectorCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Add development dependencies to the project with Composer
+     *
+     * @param   string[]  $packages  The packages to require
+     *
+     * @return  boolean  True if Composer succeeded
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function composerRequire(array $packages): bool
+    {
+        // "cd /d" also switches the drive on Windows
+        $command = 'cd ' . ('\\' === \DIRECTORY_SEPARATOR ? '/d ' : '') . escapeshellarg(JPATH_ROOT)
+            . ' && composer require --dev ' . implode(' ', array_map('escapeshellarg', $packages)) . ' 2>&1';
+
+        $output     = [];
+        $resultCode = 0;
+        exec($command, $output, $resultCode);
+
+        if ($resultCode !== 0) {
+            $this->io->writeln($output);
+            $this->io->error(
+                'Composer failed with exit code ' . $resultCode . '. Run "composer require --dev '
+                . implode(' ', $packages) . '" in ' . JPATH_ROOT . ' yourself.'
+            );
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
