@@ -135,6 +135,50 @@ The sub-tasks generate installer manifest files by replacing placeholder tokens 
 | `##LANGUAGE_FILES##` | Language files for a module or plugin |
 | `##MEDIA_FILES##` | Files copied into the `media/` subtree |
 
+#### Component manifest
+
+A component is built from up to three source folders: `administrator/components/com_<name>/`,
+`components/com_<name>/` and `api/components/com_<name>/` (Joomla 4+ web services). The manifest lives in the
+administrator folder (`administrator/components/com_<name>/<name>.xml`) and is copied to the root of the build.
+Each part is only installed if the manifest has a matching section, so a component with an API part needs an
+`<api>` block:
+
+```xml
+<extension type="component" method="upgrade">
+    <name>com_foo</name>
+    <version>##VERSION##</version>
+    <creationDate>##DATE##</creationDate>
+
+    <files folder="components/com_foo">
+        ##FRONTEND_COMPONENT_FILES##
+    </files>
+    <languages folder="language">
+        ##FRONTEND_LANGUAGE_FILES##
+    </languages>
+
+    <media folder="media/com_foo" destination="com_foo">
+        ##MEDIA_FILES##
+    </media>
+
+    <administration>
+        <files folder="administrator/components/com_foo">
+            ##BACKEND_COMPONENT_FILES##
+        </files>
+        <languages folder="administrator/language">
+            ##BACKEND_LANGUAGE_FILES##
+        </languages>
+    </administration>
+
+    <api>
+        <files folder="api/components/com_foo">
+            ##API_COMPONENT_FILES##
+        </files>
+    </api>
+</extension>
+```
+
+Leave out the sections for parts your component doesn't have.
+
 ---
 
 ### Output directory layout
