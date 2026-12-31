@@ -247,15 +247,7 @@ abstract class Base extends JTask
         while ($entry = readdir($hdl)) {
             $p = $path . "/" . $entry;
 
-            // Ignore hidden files
-            if (substr($entry, 0, 1) != '.') {
-                if (
-                    isset($this->getJConfig()->exclude)
-                    && in_array($entry, explode(',', $this->getJConfig()->exclude))
-                ) {
-                    continue;
-                }
-
+            if (!$this->isExcluded($entry)) {
                 if (is_file($p)) {
                     $map[] = ["file" => $entry];
                     $this->taskFilesystemStack()
@@ -264,9 +256,7 @@ abstract class Base extends JTask
                         ->run();
                 } else {
                     $map[] = ["folder" => $entry];
-                    $this->taskCopyDir([$p => $tar . "/" . $entry])
-                        ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
-                        ->run();
+                    $this->copyFolder($p, $tar . "/" . $entry);
                 }
             }
         }
@@ -274,6 +264,67 @@ abstract class Base extends JTask
         closedir($hdl);
 
         return $map;
+    }
+
+    /**
+     * Copies a folder recursively, leaving out hidden and excluded files and folders on every level
+     *
+     * @param   string  $source  Source folder
+     * @param   string  $target  Target folder
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function copyFolder($source, $target)
+    {
+        $stack = $this->taskFilesystemStack()
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->mkdir($target);
+
+        $folders = [];
+        $hdl     = opendir($source);
+
+        while (($entry = readdir($hdl)) !== false) {
+            if ($this->isExcluded($entry)) {
+                continue;
+            }
+
+            if (is_dir($source . "/" . $entry)) {
+                $folders[] = $entry;
+            } else {
+                $stack->copy($source . "/" . $entry, $target . "/" . $entry);
+            }
+        }
+
+        closedir($hdl);
+
+        $stack->run();
+
+        foreach ($folders as $folder) {
+            $this->copyFolder($source . "/" . $folder, $target . "/" . $folder);
+        }
+    }
+
+    /**
+     * Checks if a file or folder is left out of the build: hidden entries (starting with a dot)
+     * and the names listed in the comma-separated "exclude" setting of the jorobo.ini
+     *
+     * @param   string  $entry  The file or folder name
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isExcluded($entry)
+    {
+        if (substr($entry, 0, 1) == '.') {
+            return true;
+        }
+
+        $exclude = array_filter(array_map('trim', explode(',', (string) ($this->getJConfig()->exclude ?? ''))));
+
+        return in_array($entry, $exclude, true);
     }
 
     /**
