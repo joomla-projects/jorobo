@@ -1,10 +1,10 @@
+# To analyse against the Joomla classes locally, add the path of a Joomla installation
+# to scanDirectories (the CI configuration phpstan.ci.neon does this for joomla/).
 includes:
     - vendor/phpstan/phpstan-deprecation-rules/rules.neon
 parameters:
   level: 0
   paths:
     - src
-  scanDirectories:
-    - joomla
   ignoreErrors:
   reportUnmatchedIgnoredErrors: false

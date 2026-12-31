@@ -1,0 +1,7 @@
+# PHPStan configuration for CI: the CI job unpacks Joomla into joomla/,
+# so the Joomla classes are available for the analysis.
+includes:
+    - phpstan.neon
+parameters:
+  scanDirectories:
+    - joomla
