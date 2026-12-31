@@ -11,6 +11,8 @@ namespace Joomla\Jorobo\Tasks;
 
 use Robo\Contract\VerbosityThresholdInterface;
 use Robo\Result;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Map extension into a Joomla installation
@@ -42,6 +44,24 @@ class Map extends JTask
     protected $adminFolders = ['components', 'language', 'modules'];
 
     /**
+     * Copy instead of symlinking (Windows without symlink rights)
+     *
+     * @var    boolean
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    protected $copyMode = false;
+
+    /**
+     * Targets that could not be mapped
+     *
+     * @var    string[]
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    protected $failed = [];
+
+    /**
      * Initialize Map Task
      *
      * @param   String  $target  The target directory
@@ -71,6 +91,22 @@ class Map extends JTask
             return Result::error($this, 'checkFolders failed');
         }
 
+        $this->copyMode = false;
+        $this->failed   = [];
+
+        // Check before anything in the installation is deleted
+        if (!$this->canSymlink()) {
+            if (!$this->isWindows()) {
+                return Result::error($this, 'Symlinks can\'t be created in ' . $this->target . ', nothing was mapped');
+            }
+
+            $this->copyMode = true;
+            $this->printTaskWarning(
+                'Symlinks can\'t be created (enable Developer Mode or use an elevated shell). '
+                . 'Copying the files instead; run map again after changing them.'
+            );
+        }
+
         $dirHandle = opendir($this->getSourceFolder());
 
         // Get all main dirs
@@ -89,6 +125,14 @@ class Map extends JTask
         }
 
         closedir($dirHandle);
+
+        if ($this->failed) {
+            return Result::error($this, 'Could not map: ' . implode(', ', $this->failed));
+        }
+
+        if ($this->copyMode) {
+            return Result::success($this, 'Finished copying into Joomla! (no symlink rights)');
+        }
 
         return Result::success($this, "Finished symlinking into Joomla!");
     }
@@ -318,6 +362,8 @@ class Map extends JTask
     /**
      * Symlinks files / folders
      *
+     * Falls back to copying on Windows when the symlink can't be created. Failures are collected in $failed.
+     *
      * @param   String  $source  The source
      * @param   String  $target  The target
      *
@@ -327,21 +373,95 @@ class Map extends JTask
      */
     private function symlink($source, $target)
     {
-        if (file_exists($target)) {
-            if (is_dir($target)) {
-                $this->_deleteDir($target);
-            } else {
-                unlink($target);
+        $fs = new Filesystem();
+
+        try {
+            // Removes links without following them
+            $fs->remove($target);
+        } catch (IOExceptionInterface $e) {
+            $this->printTaskError('Error removing ' . $target . ': ' . $e->getMessage());
+            $this->failed[] = $target;
+
+            return;
+        }
+
+        if (!$this->copyMode) {
+            if ($this->createSymlink($source, $target)) {
+                return;
             }
+
+            if (!$this->isWindows()) {
+                $this->printTaskError('Error symlinking ' . $source . ' to ' . $target);
+                $this->failed[] = $target;
+
+                return;
+            }
+
+            $this->printTaskWarning('Symlinking ' . $target . ' failed, copying it instead');
         }
 
         try {
-            $this->taskFileSystemStack()
-                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
-                ->symlink($source, $target)
-                ->run();
-        } catch (\Exception $e) {
-            $this->printTaskError('Error symlinking: ' . $e->getMessage());
+            if (is_dir($source)) {
+                $fs->mirror($source, $target);
+            } else {
+                $fs->copy($source, $target, true);
+            }
+        } catch (IOExceptionInterface $e) {
+            $this->printTaskError('Error copying ' . $source . ' to ' . $target . ': ' . $e->getMessage());
+            $this->failed[] = $target;
         }
+    }
+
+    /**
+     * Create a symlink
+     *
+     * @param   String  $source  The source
+     * @param   String  $target  The target
+     *
+     * @return  boolean  True if the link was created
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function createSymlink($source, $target)
+    {
+        return $this->taskFileSystemStack()
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
+            ->symlink($source, $target)
+            ->run()
+            ->wasSuccessful();
+    }
+
+    /**
+     * Check whether symlinks can be created, by creating one in the target folder
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function canSymlink()
+    {
+        $dir  = is_dir($this->target) ? $this->target : sys_get_temp_dir();
+        $link = $dir . '/.jorobo-symlink-probe-' . uniqid();
+
+        if (!@symlink($this->getSourceFolder(), $link)) {
+            return false;
+        }
+
+        // A link to a directory is removed with rmdir() on Windows and unlink() elsewhere
+        @unlink($link) || @rmdir($link);
+
+        return true;
+    }
+
+    /**
+     * Whether we are running on Windows
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isWindows()
+    {
+        return $this->getOs() === 'WIN';
     }
 }
