@@ -100,6 +100,12 @@ class InitCommand extends Command
             $io->writeln('Setting up phpunit');
             $this->copy(JOROBO_ROOT . '/assets/init/phpunit.xml.dist', JPATH_ROOT . '/phpunit.xml.dist');
 
+            if (!is_dir(JPATH_ROOT . '/tests/unit')) {
+                mkdir(JPATH_ROOT . '/tests/unit', 0777, true);
+            }
+
+            $this->copy(JOROBO_ROOT . '/assets/init/tests/unit/_bootstrap.php', JPATH_ROOT . '/tests/unit/_bootstrap.php');
+
             exec('cd ' . JPATH_ROOT . ' && composer require --dev phpunit/phpunit');
         }
 

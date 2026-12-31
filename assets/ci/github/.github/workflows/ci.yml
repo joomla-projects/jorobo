@@ -125,4 +125,4 @@ jobs:
         continue-on-error: true
         run: |
           unzip -q joomla.zip -d joomla
-          ./vendor/bin/phpstan
+          ./vendor/bin/phpstan analyse -c phpstan.ci.neon
