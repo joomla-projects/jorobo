@@ -21,7 +21,6 @@ use Robo\Result;
 class CopyrightHeader extends JTask
 {
     use \Robo\Task\Development\Tasks;
-    use Generate\Tasks;
 
     /**
      * Generate / Update copyright headers

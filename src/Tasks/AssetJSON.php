@@ -23,7 +23,6 @@ use Robo\Result;
 class AssetJSON extends JTask
 {
     use \Robo\Task\Development\Tasks;
-    use Generate\Tasks;
 
     /**
      * Generate joomla.asset.json file
