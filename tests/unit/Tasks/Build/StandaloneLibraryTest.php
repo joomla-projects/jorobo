@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Robo\Traits\TestTasksTrait;
 use Symfony\Component\Filesystem\Filesystem;
 
-class LibraryTest extends TestCase
+class StandaloneLibraryTest extends TestCase
 {
     use TestTasksTrait;
     use Tasks;
