@@ -133,7 +133,19 @@ class CopyrightHeader extends JTask
 
             // The comment ends on this line, if "*/" follows (skipping the opening "/*" of a new comment)
             $offset    = $inComment ? 0 : 2;
-            $inComment = strpos($l, "*/", min($offset, strlen($l))) === false;
+            $end       = strpos($l, "*/", min($offset, strlen($l)));
+            $inComment = $end === false;
+
+            // Keep code after the end of the comment on the same line (e.g. minified files: "/*! lib */!function(){}")
+            if (!$inComment) {
+                $rest = ltrim(substr($l, $end + 2));
+
+                if ($rest !== '') {
+                    $lines[$i] = $rest;
+
+                    break;
+                }
+            }
 
             unset($lines[$i]);
         }

@@ -176,6 +176,41 @@ class CopyrightHeaderTest extends TestCase
         $this->assertStringContainsString('echo "hi";', $content);
     }
 
+    public function testRemoveHeaderKeepsCodeAfterCommentOnTheSameLine(): void
+    {
+        $file = $this->writeSourceFile('lib.min.js', '/*! lib v1 | MIT */!function(){var a=1}();');
+
+        $this->invokeProtected($this->newTask(), 'removeHeader', $file);
+
+        $this->assertSame('!function(){var a=1}();', file_get_contents($file->getRealPath()));
+    }
+
+    public function testRemoveHeaderKeepsCodeAfterMultiLineCommentEnd(): void
+    {
+        $file = $this->writeSourceFile('multi.js', implode(PHP_EOL, [
+            '/*',
+            ' * Old header',
+            ' */ var a = 1;',
+            'var b = 2;',
+        ]));
+
+        $this->invokeProtected($this->newTask(), 'removeHeader', $file);
+
+        $this->assertSame('var a = 1;' . PHP_EOL . 'var b = 2;', file_get_contents($file->getRealPath()));
+    }
+
+    public function testRunKeepsMinifiedCode(): void
+    {
+        $this->writeSourceFile('lib.min.js', '/*! lib v1 | MIT */!function(){var a=1}();');
+
+        $this->newTask()->run();
+
+        $content = $this->readSourceFile('lib.min.js');
+        $this->assertStringContainsString('@copyright', $content);
+        $this->assertStringContainsString('!function(){var a=1}();', $content);
+        $this->assertStringNotContainsString('lib v1', $content);
+    }
+
     // ── addHeader ─────────────────────────────────────────────────────────────
 
     public function testAddHeaderInsertsTextAfterPhpOpenTag(): void
