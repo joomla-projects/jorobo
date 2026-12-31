@@ -92,7 +92,7 @@ Every sub-task follows the same pattern:
 
 **Step 4 – Placeholder replacement**
 
-After all sub-extensions have been built, every `.php` and `.js` file in the output directory is scanned for the following tokens, which are replaced with live values:
+After all sub-extensions have been built, every `.php`, `.js`, `.xml` and `.json` file in the output directory (code and layouts, forms, `access.xml`, `joomla.asset.json` etc.) is scanned for the following tokens, which are replaced with live values:
 
 | Token | Replaced with |
 |---|---|
