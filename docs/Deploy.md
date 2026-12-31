@@ -87,7 +87,28 @@ src/administrator/manifests/packages/
 
 Keep the package language files in `src/language/<tag>/pkg_<extension>.sys.ini`. Files under `src/administrator/language/` are currently not added to the package ZIP.
 
-The `<files>` list in the package manifest is not generated. It has to list every extension ZIP from step 1 by hand.
+The build can generate the `<files>` list of the package manifest. Put `##PACKAGE_FILES##` into it:
+
+```xml
+<files>
+    ##PACKAGE_FILES##
+</files>
+```
+
+It is replaced with one `<file>` entry for every extension in the build, using the ZIP names from step 1, for
+example:
+
+```xml
+<file type="library" id="foo">lib_foo.zip</file>
+<file type="component" id="com_foo">com_foo.zip</file>
+<file type="module" id="mod_foo" client="site">mod_foo.zip</file>
+<file type="module" id="mod_bar" client="administrator">mod_bar.zip</file>
+<file type="plugin" id="foo" group="system">plg_system_foo.zip</file>
+<file type="template" id="foo" client="site">tpl_foo.zip</file>
+```
+
+Libraries come first, then components, modules, plugins and templates. Joomla installs the extensions in this
+order. If you need a different order, write the list by hand instead.
 
 ---
 
