@@ -1,0 +1,1 @@
+<?php // component install script
