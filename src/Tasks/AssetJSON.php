@@ -89,7 +89,10 @@ class AssetJSON extends JTask
 
                             if ($type == 'js') {
                                 $entry->dependencies = [];
-                                $entry->attributes   = (object)['type' => 'module'];
+
+                                if ($this->isModuleScript($file)) {
+                                    $entry->attributes = (object)['type' => 'module'];
+                                }
                             }
 
                             $assetFile->assets[] = $entry;
@@ -104,5 +107,35 @@ class AssetJSON extends JTask
         $this->printTaskSuccess('Finished!!');
 
         return Result::success($this);
+    }
+
+    /**
+     * Checks whether a script is an ES module, i.e. has an import or export statement
+     *
+     * Only modules get the "type: module" attribute. Loading a classic script as module changes its behaviour
+     * (strict mode, own scope, deferred execution), and a module loaded as classic script fails with a syntax error.
+     *
+     * @param   string  $file  Path of the script
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isModuleScript(string $file): bool
+    {
+        $content = (string) file_get_contents($file);
+
+        // import.meta is only allowed in modules
+        if (preg_match('/(?<![\w$.])import\.meta\b/', $content)) {
+            return true;
+        }
+
+        // A statement starting at the beginning of a line or after ";" or "}" (minified code):
+        // import x from "y", import { x } from "y", import * as x from "y", import "y",
+        // export default x, export const x, export { x }, export * from "y"
+        return (bool) preg_match(
+            '/(?:^|[;}])\s*(?:import\s*[{*"\']|import\s+[\w$]|export\s*[{*]|export\s+[\w$])/m',
+            $content
+        );
     }
 }
