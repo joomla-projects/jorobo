@@ -83,7 +83,7 @@ class Library extends Base
         $lib = $this->libName;
 
         // Workaround for libraries without lib_
-        if (substr($this->libName, 0, 3) != "lib") {
+        if (substr($this->libName, 0, 4) != "lib_") {
             $lib = 'lib_' . $this->libName;
         }
 

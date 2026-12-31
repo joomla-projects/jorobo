@@ -380,7 +380,7 @@ class Package extends Base
             }
 
             // Workaround for libraries without lib_
-            if (substr($lib, 0, 3) != "lib") {
+            if (substr($lib, 0, 4) != "lib_") {
                 $lib = 'lib_' . $lib;
             }
 
