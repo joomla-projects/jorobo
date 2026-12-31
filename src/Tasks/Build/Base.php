@@ -367,6 +367,30 @@ abstract class Base extends JTask
     }
 
     /**
+     * Generate the language list for the language files inside an extension folder (language/<tag>/*.ini)
+     *
+     * @param   string  $folder  The extension folder
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function generateExtensionLanguageFileList($folder)
+    {
+        $paths = glob($folder . '/language/*/*.ini') ?: [];
+
+        sort($paths);
+
+        $files = [];
+
+        foreach ($paths as $path) {
+            $files[] = [basename(dirname($path)) => basename($path)];
+        }
+
+        return $this->generateLanguageFileList($files);
+    }
+
+    /**
      * Generate a list of files for plugins
      *
      * @param   array   $files   Files and Folders array

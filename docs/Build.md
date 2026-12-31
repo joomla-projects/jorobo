@@ -134,6 +134,21 @@ The sub-tasks generate installer manifest files by replacing placeholder tokens 
 | `##FILES##` | Files copied into a plugin directory |
 | `##LANGUAGE_FILES##` | Language files for a module or plugin |
 | `##MEDIA_FILES##` | Files copied into the `media/` subtree |
+| `##EXTENSION_LANGUAGE_FILES##` | Language files inside the folder of a module, plugin or template (`language/<tag>/*.ini`) |
+
+#### Language files inside the extension folder
+
+Modules, plugins and templates can keep their language files in their own folder, e.g.
+`src/plugins/system/foo/language/en-GB/plg_system_foo.ini`. The folder is copied with the extension. To also
+register these files in `<languages>`, use `##EXTENSION_LANGUAGE_FILES##`:
+
+```xml
+<languages folder="language">
+    ##EXTENSION_LANGUAGE_FILES##
+</languages>
+```
+
+It becomes one `<language tag="en-GB">en-GB/plg_system_foo.ini</language>` entry per file.
 
 ---
 
