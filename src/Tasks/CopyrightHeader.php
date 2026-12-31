@@ -114,6 +114,7 @@ class CopyrightHeader extends JTask
     protected function removeHeader(\SplFileInfo $file)
     {
         $content = file_get_contents($file->getRealPath());
+        $bom     = $this->removeBom($content);
 
         $lines = explode(PHP_EOL, $content);
 
@@ -122,7 +123,7 @@ class CopyrightHeader extends JTask
         foreach ($lines as $i => $l) {
             $l = trim($l);
 
-            if (!$inComment && (strpos($l, "<?php") === 0 || $l == "")) {
+            if (!$inComment && (strpos($l, "<?php") === 0 || $l == "" || $this->isShebang($i, $l))) {
                 continue;
             }
 
@@ -138,7 +139,7 @@ class CopyrightHeader extends JTask
             unset($lines[$i]);
         }
 
-        file_put_contents($file->getRealPath(), implode(PHP_EOL, $lines));
+        file_put_contents($file->getRealPath(), $bom . implode(PHP_EOL, $lines));
     }
 
     /**
@@ -154,6 +155,7 @@ class CopyrightHeader extends JTask
     protected function addHeader(\SplFileInfo $file, $text)
     {
         $content = file_get_contents($file->getRealPath());
+        $bom     = $this->removeBom($content);
 
         $lines = explode(PHP_EOL, $content);
         $text  = explode("\n", $text);
@@ -161,7 +163,7 @@ class CopyrightHeader extends JTask
         foreach ($lines as $i => $l) {
             $l = trim($l);
 
-            if (strpos($l, "<?php") === 0) {
+            if (strpos($l, "<?php") === 0 || $this->isShebang($i, $l)) {
                 continue;
             }
 
@@ -170,6 +172,41 @@ class CopyrightHeader extends JTask
             break;
         }
 
-        file_put_contents($file->getRealPath(), implode(PHP_EOL, $lines));
+        file_put_contents($file->getRealPath(), $bom . implode(PHP_EOL, $lines));
+    }
+
+    /**
+     * Removes a UTF-8 byte order mark from the beginning of the content
+     *
+     * @param   string  $content  The file content, without the BOM afterwards
+     *
+     * @return  string  The removed BOM, or an empty string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function removeBom(string &$content): string
+    {
+        if (!str_starts_with($content, "\xEF\xBB\xBF")) {
+            return '';
+        }
+
+        $content = substr($content, 3);
+
+        return "\xEF\xBB\xBF";
+    }
+
+    /**
+     * Checks whether the line is a shebang ("#!/usr/bin/env php"), which has to stay the first line of the file
+     *
+     * @param   int     $index  The index of the line
+     * @param   string  $line   The trimmed line
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isShebang(int $index, string $line): bool
+    {
+        return $index === 0 && str_starts_with($line, '#!');
     }
 }

@@ -259,6 +259,57 @@ class CopyrightHeaderTest extends TestCase
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
     }
 
+    public function testRunKeepsByteOrderMarkAtTheStart(): void
+    {
+        $this->writeSourceFile('bom.php', "\xEF\xBB\xBF" . implode(PHP_EOL, [
+            '<?php',
+            '/**',
+            ' * @copyright Old Corp',
+            ' */',
+            'class Bom {}',
+        ]));
+
+        $this->newTask()->run();
+
+        $content = $this->readSourceFile('bom.php');
+        $this->assertStringStartsWith("\xEF\xBB\xBF<?php" . PHP_EOL . '/**', $content);
+        $this->assertStringNotContainsString('Old Corp', $content);
+        $this->assertSame(1, substr_count($content, '@copyright'));
+    }
+
+    public function testRunKeepsShebangInPhpFileFirst(): void
+    {
+        $this->writeSourceFile('cli.php', implode(PHP_EOL, [
+            '#!/usr/bin/env php',
+            '<?php',
+            '/**',
+            ' * @copyright Old Corp',
+            ' */',
+            'echo 1;',
+        ]));
+
+        $this->newTask()->run();
+
+        $content = $this->readSourceFile('cli.php');
+        $this->assertStringStartsWith('#!/usr/bin/env php' . PHP_EOL . '<?php' . PHP_EOL . '/**', $content);
+        $this->assertStringNotContainsString('Old Corp', $content);
+        $this->assertSame(1, substr_count($content, '@copyright'));
+    }
+
+    public function testRunKeepsShebangInJsFileFirst(): void
+    {
+        $this->writeSourceFile('cli.js', implode(PHP_EOL, [
+            '#!/usr/bin/env node',
+            'console.log(1);',
+        ]));
+
+        $this->newTask()->run();
+
+        $content = $this->readSourceFile('cli.js');
+        $this->assertStringStartsWith('#!/usr/bin/env node' . PHP_EOL . '/**', $content);
+        $this->assertStringContainsString('console.log(1);', $content);
+    }
+
     public function testRunReplacesYearPlaceholderInAddedHeader(): void
     {
         $this->writeSourceFile('dated.php', implode(PHP_EOL, ['<?php', 'class Dated {}']));
