@@ -11,6 +11,7 @@ namespace Joomla\Jorobo\Command;
 
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -27,6 +28,15 @@ class InitCommand extends Command
     protected $io;
 
     /**
+     * The optional features init can set up
+     *
+     * @var    string[]
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private const FEATURES = ['codestyle', 'gitignore', 'phpstan', 'tests'];
+
+    /**
      * Configure the command.
      *
      * @return  void
@@ -37,6 +47,17 @@ class InitCommand extends Command
     {
         $this->setName('init')
             ->setDescription('Initialise a folder as a Joomla extension repository.')
+            ->addOption(
+                'skip',
+                null,
+                InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
+                'Optional feature to leave out without asking (' . implode(', ', self::FEATURES) . '). Can be repeated or comma-separated.'
+            )
+            ->setHelp(
+                'Without <info>--no-interaction</info>, init asks which optional features to set up.' . "\n"
+                . 'With <info>--no-interaction</info> (<info>-n</info>) it asks nothing and sets up all features except the ones passed to <info>--skip</info>, e.g.' . "\n\n"
+                . '  <info>vendor/bin/jorobo init -n --skip=phpstan,tests</info>'
+            )
         ;
     }
 
@@ -63,8 +84,34 @@ class InitCommand extends Command
             return Command::FAILURE;
         }
 
-        // Do we initialise with all features?
-        $all = $io->ask('Do you want to initialise with all options? (JoRobo, gitignore, codestyle, phpstan, tests)', 'yes');
+        $skip = [];
+
+        foreach ($input->getOption('skip') as $value) {
+            $skip = array_merge($skip, array_filter(array_map('trim', explode(',', strtolower($value)))));
+        }
+
+        $unknown = array_diff($skip, self::FEATURES);
+
+        if ($unknown) {
+            $io->error('Unknown feature(s) for --skip: ' . implode(', ', $unknown) . '. Valid features are: ' . implode(', ', self::FEATURES) . '.');
+
+            return Command::FAILURE;
+        }
+
+        // Do we initialise with all features? Only ask when the user hasn't chosen already.
+        $all = $skip ? 'no' : $io->ask('Do you want to initialise with all options? (JoRobo, gitignore, codestyle, phpstan, tests)', 'yes');
+
+        $wants = function (string $feature, string $question) use ($io, $skip, $all): bool {
+            if (\in_array($feature, $skip, true)) {
+                return false;
+            }
+
+            return $all == 'yes' || $io->ask($question, 'yes') === 'yes';
+        };
+
+        if (!$input->isInteractive()) {
+            $io->note('Running without interaction. Setting up: ' . (implode(', ', array_diff(self::FEATURES, $skip)) ?: 'JoRobo only'));
+        }
 
         if (!is_dir(JPATH_ROOT . '/src')) {
             $io->writeln('Creating /src folder');
@@ -75,7 +122,7 @@ class InitCommand extends Command
         $this->copy(JOROBO_ROOT . '/assets/init/RoboFile.php', JPATH_ROOT . '/RoboFile.php');
         $this->copy(JOROBO_ROOT . '/assets/init/jorobo.dist.ini', JPATH_ROOT . '/jorobo.dist.ini');
 
-        if ($all == 'yes' || $io->ask('Want to add codestyle checks?', 'yes') === 'yes') {
+        if ($wants('codestyle', 'Want to add codestyle checks?')) {
             $io->writeln('Setting up codestyle checks');
             $this->copy(JOROBO_ROOT . '/assets/init/.editorconfig', JPATH_ROOT . '/.editorconfig');
             $this->copy(JOROBO_ROOT . '/assets/init/.php-cs-fixer.dist.php', JPATH_ROOT . '/.php-cs-fixer.dist.php');
@@ -84,19 +131,19 @@ class InitCommand extends Command
             exec('cd ' . JPATH_ROOT . ' && composer require --dev squizlabs/php_codesniffer friendsofphp/php-cs-fixer');
         }
 
-        if ($all == 'yes' || $io->ask('Want to add gitignore file?', 'yes') === 'yes') {
+        if ($wants('gitignore', 'Want to add gitignore file?')) {
             $io->writeln('Setting up gitignore');
             $this->copy(JOROBO_ROOT . '/assets/init/.gitignore', JPATH_ROOT . '/.gitignore');
         }
 
-        if ($all == 'yes' || $io->ask('Want to add phpstan static code analysis?', 'yes') === 'yes') {
+        if ($wants('phpstan', 'Want to add phpstan static code analysis?')) {
             $io->writeln('Setting up phpstan');
             $this->copy(JOROBO_ROOT . '/assets/init/phpstan.neon', JPATH_ROOT . '/phpstan.neon');
 
             exec('cd ' . JPATH_ROOT . ' && composer require --dev phpstan/phpstan phpstan/phpstan-deprecation-rules');
         }
 
-        if ($all == 'yes' || $io->ask('Want to add phpunit tests?', 'yes') === 'yes') {
+        if ($wants('tests', 'Want to add phpunit tests?')) {
             $io->writeln('Setting up phpunit');
             $this->copy(JOROBO_ROOT . '/assets/init/phpunit.xml.dist', JPATH_ROOT . '/phpunit.xml.dist');
 
