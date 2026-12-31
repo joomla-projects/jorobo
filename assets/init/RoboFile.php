@@ -83,6 +83,10 @@ class RoboFile extends Tasks
      */
     public function bump()
     {
+        if (!file_exists('jorobo.ini')) {
+            $this->_copy('jorobo.dist.ini', 'jorobo.ini');
+        }
+
         $this->task(\Joomla\Jorobo\Tasks\BumpVersion::class)->run();
     }
 
@@ -97,6 +101,10 @@ class RoboFile extends Tasks
      */
     public function map($target)
     {
+        if (!file_exists('jorobo.ini')) {
+            $this->_copy('jorobo.dist.ini', 'jorobo.ini');
+        }
+
         $this->task(\Joomla\Jorobo\Tasks\Map::class, $target)->run();
     }
 
