@@ -107,6 +107,48 @@ class Map extends JTask
         $this->processLanguage($sourceFolder . '/administrator/language', $this->target . '/administrator');
         $this->processModules($sourceFolder . '/administrator/modules', $this->target . '/administrator');
         $this->processTemplates($sourceFolder . '/administrator/templates', $this->target . '/administrator');
+        $this->processManifests($sourceFolder . '/administrator/manifests', $this->target . '/administrator');
+    }
+
+    /**
+     * Process the extension manifests in administrator/manifests
+     *
+     * Joomla keeps the manifests of packages, file extensions and libraries in administrator/manifests/<type>.
+     * Every file and folder in there (e.g. pkg_foo.xml and the package's script folder) is linked individually,
+     * because the folders also hold the manifests of other extensions.
+     *
+     * @param   String  $src    The source
+     * @param   String  $toDir  The target
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function processManifests($src, $toDir)
+    {
+        if (!is_dir($src)) {
+            return;
+        }
+
+        $dirHandle = opendir($src);
+
+        while (false !== ($type = readdir($dirHandle))) {
+            if (substr($type, 0, 1) == '.' || !is_dir($src . '/' . $type)) {
+                continue;
+            }
+
+            $typeHandle = opendir($src . '/' . $type);
+
+            while (false !== ($element = readdir($typeHandle))) {
+                if (substr($element, 0, 1) != '.') {
+                    $this->symlink($src . '/' . $type . '/' . $element, $toDir . '/manifests/' . $type . '/' . $element);
+                }
+            }
+
+            closedir($typeHandle);
+        }
+
+        closedir($dirHandle);
     }
 
     /**
