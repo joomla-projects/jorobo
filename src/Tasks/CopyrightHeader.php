@@ -115,7 +115,8 @@ class CopyrightHeader extends JTask
     {
         $content = file_get_contents($file->getRealPath());
 
-        $lines = explode(PHP_EOL, $content);
+        $eol   = $this->detectLineEnding($content);
+        $lines = explode($eol, $content);
 
         $inComment = false;
 
@@ -138,7 +139,7 @@ class CopyrightHeader extends JTask
             unset($lines[$i]);
         }
 
-        file_put_contents($file->getRealPath(), implode(PHP_EOL, $lines));
+        file_put_contents($file->getRealPath(), implode($eol, $lines));
     }
 
     /**
@@ -155,8 +156,9 @@ class CopyrightHeader extends JTask
     {
         $content = file_get_contents($file->getRealPath());
 
-        $lines = explode(PHP_EOL, $content);
-        $text  = explode("\n", $text);
+        $eol   = $this->detectLineEnding($content);
+        $lines = explode($eol, $content);
+        $text  = preg_split('/\r\n|\r|\n/', $text);
 
         foreach ($lines as $i => $l) {
             $l = trim($l);
@@ -170,6 +172,23 @@ class CopyrightHeader extends JTask
             break;
         }
 
-        file_put_contents($file->getRealPath(), implode(PHP_EOL, $lines));
+        file_put_contents($file->getRealPath(), implode($eol, $lines));
+    }
+
+    /**
+     * Returns the line ending used in the given content
+     *
+     * The file's own line ending is used instead of PHP_EOL, so that LF files are handled on Windows and CRLF
+     * files don't end up with mixed line endings.
+     *
+     * @param   string  $content  The file content
+     *
+     * @return  string  "\r\n" or "\n" (also for content without any line break)
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function detectLineEnding(string $content): string
+    {
+        return str_contains($content, "\r\n") ? "\r\n" : "\n";
     }
 }
