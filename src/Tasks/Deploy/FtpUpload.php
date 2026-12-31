@@ -69,36 +69,52 @@ class FtpUpload extends Base
             $this->filepath = $this->params['base'] . "/dist/" . $this->filename;
         }
 
+        // Upload a folder tree instead of the archive
+        $folder = trim((string) ($this->getJConfig()->ftp->folder ?? ''), " \t/\\");
+        $folder = $folder !== '' ? str_replace('\\', '/', $this->params['base'] . '/' . $folder) : null;
+
+        if ($folder !== null && !is_dir($folder)) {
+            return Result::error($this, 'The folder ' . $folder . ' to upload does not exist');
+        }
+
         try {
             $ftp  = $this->getJConfig()->ftp;
             $port = !empty($ftp->port) ? (int) $ftp->port : 21;
 
             // parse_ini_file() turns "true" into "1" and "false" into ""
             if (filter_var($ftp->ssl ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                $con = ftp_ssl_connect($ftp->host, $port);
+                $con = $this->ftp('ssl_connect', $ftp->host, $port);
             } else {
-                $con = ftp_connect($ftp->host, $port);
+                $con = $this->ftp('connect', $ftp->host, $port);
             }
 
             if ($con === false) {
                 return Result::error($this, 'Could not connect to ' . $ftp->host . ':' . $port);
             }
 
-            if (!ftp_login($con, $ftp->user, $ftp->password)) {
+            if (!$this->ftp('login', $con, $ftp->user, $ftp->password)) {
                 return Result::error($this, 'Failed logging in');
             }
 
             // Set passive ftp (only possible after login)
-            ftp_pasv($con, true);
+            $this->ftp('pasv', $con, true);
 
-            if (!ftp_chdir($con, $ftp->target)) {
+            if (!$this->ftp('chdir', $con, $ftp->target)) {
                 return Result::error($this, 'Could not change to directory ' . $ftp->target);
             }
 
-            $this->printTaskInfo('Uploading ' . $this->filepath);
+            if ($folder !== null) {
+                $result = $this->uploadFolder($con, $folder);
 
-            if (!ftp_put($con, $this->filename, $this->filepath, FTP_BINARY)) {
-                return Result::error($this, 'Failed uploading package');
+                if ($result !== true) {
+                    return Result::error($this, $result);
+                }
+            } else {
+                $this->printTaskInfo('Uploading ' . $this->filepath);
+
+                if (!$this->ftp('put', $con, $this->filename, $this->filepath, FTP_BINARY)) {
+                    return Result::error($this, 'Failed uploading package');
+                }
             }
 
             $this->printTaskInfo("Upload finished");
@@ -107,5 +123,60 @@ class FtpUpload extends Base
         }
 
         return Result::success($this);
+    }
+
+    /**
+     * Upload a local folder with all files and subfolders into the current remote directory
+     *
+     * Missing remote folders are created, existing files are overwritten.
+     *
+     * @param   \FTP\Connection  $con     The FTP connection
+     * @param   string           $folder  The absolute path of the local folder
+     *
+     * @return  true|string  True on success, otherwise the error message
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function uploadFolder($con, $folder)
+    {
+        $this->printTaskInfo('Uploading the folder ' . $folder);
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($folder, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+
+        foreach ($iterator as $item) {
+            $local  = str_replace('\\', '/', $item->getPathname());
+            $remote = substr($local, strlen($folder) + 1);
+
+            if ($item->isDir()) {
+                // Fails if the folder already exists, which is fine; a real error shows up when uploading into it
+                @$this->ftp('mkdir', $con, $remote);
+
+                continue;
+            }
+
+            if (!$this->ftp('put', $con, $remote, $local, FTP_BINARY)) {
+                return 'Failed uploading ' . $remote;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Call an FTP function of PHP
+     *
+     * @param   string  $function  The name of the function without the "ftp_" prefix
+     * @param   mixed   ...$args   The arguments
+     *
+     * @return  mixed  The return value of the function
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function ftp($function, ...$args)
+    {
+        return ('ftp_' . $function)(...$args);
     }
 }

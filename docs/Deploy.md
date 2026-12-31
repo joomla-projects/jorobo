@@ -144,7 +144,7 @@ changelog_source  = commits
 
 ### `ftp` – FTP / FTPS Upload
 
-**Uploads:** `<extension>-<version>.zip` or `pkg-<extension>-<version>.zip` to an FTP server.
+**Uploads:** `<extension>-<version>.zip` or `pkg-<extension>-<version>.zip`, or a folder tree (see `folder`), to an FTP server.
 
 Configure the `[ftp]` section in `jorobo.ini`:
 
@@ -166,10 +166,23 @@ target   = /public_html/downloads
 | `password` | FTP password |
 | `ssl` | `true`, `1`, `on` or `yes` to use FTPS (explicit TLS via `ftp_ssl_connect`) |
 | `target` | Remote directory to upload into; it must already exist |
+| `folder` | Optional. A local folder, relative to the project root, to upload with all its files and subfolders instead of the archive |
 
 If `package` appears anywhere in the `target` list, `pkg-<extension>-<version>.zip` is uploaded; otherwise `<extension>-<version>.zip`. The file keeps its name on the server. After logging in, the connection switches to passive mode (`PASV`).
 
-The upload fails with an error if the connection, the login, changing to the `target` directory or the upload itself fails.
+#### Uploading a folder tree
+
+With `folder` set, the contents of that folder are uploaded into `target` instead of the archive, keeping the folder structure. Missing remote folders are created, existing remote files are overwritten, and remote files that don't exist locally are left alone. For example, to upload the built extension files:
+
+```ini
+[ftp]
+target = /public_html/extension
+folder = dist/current
+```
+
+The task stops with an error before connecting if `folder` doesn't exist.
+
+The upload fails with an error if the connection, the login, changing to the `target` directory or the upload of a file fails.
 
 ```ini
 target = zip ftp
