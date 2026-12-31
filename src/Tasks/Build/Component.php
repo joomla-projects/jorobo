@@ -258,44 +258,40 @@ class Component extends Base
                 ->run();
         }
 
-        if ($this->hasApi) {
-            $f = $this->generateFileList($this->getFiles('api'));
+        // The placeholders below are always replaced. The list of a missing part is empty, so its
+        // placeholder is removed instead of being shipped in the manifest.
+        $f = $this->generateFileList($this->getFiles('api'));
 
-            $this->taskReplaceInFile($xmlFile)
-                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
-                ->from('##API_COMPONENT_FILES##')
-                ->to($f)
-                ->run();
-        }
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##API_COMPONENT_FILES##')
+            ->to($f)
+            ->run();
 
-        if ($this->hasFront) {
-            $f = $this->generateFileList($this->getFiles('frontend'));
+        $f = $this->generateFileList($this->getFiles('frontend'));
 
-            $this->taskReplaceInFile($xmlFile)
-                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
-                ->from('##FRONTEND_COMPONENT_FILES##')
-                ->to($f)
-                ->run();
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##FRONTEND_COMPONENT_FILES##')
+            ->to($f)
+            ->run();
 
-            // Language files
-            $f = $this->generateLanguageFileList($this->getFiles('frontendLanguage'));
+        // Language files
+        $f = $this->generateLanguageFileList($this->getFiles('frontendLanguage'));
 
-            $this->taskReplaceInFile($xmlFile)
-                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
-                ->from('##FRONTEND_LANGUAGE_FILES##')
-                ->to($f)
-                ->run();
-        }
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##FRONTEND_LANGUAGE_FILES##')
+            ->to($f)
+            ->run();
 
         // Media files
-        if ($this->hasMedia) {
-            $f = $this->generateFileList($this->getFiles('media'));
+        $f = $this->generateFileList($this->getFiles('media'));
 
-            $this->taskReplaceInFile($xmlFile)
-                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
-                ->from('##MEDIA_FILES##')
-                ->to($f)
-                ->run();
-        }
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##MEDIA_FILES##')
+            ->to($f)
+            ->run();
     }
 }
