@@ -62,7 +62,7 @@ jobs:
   phpunit:
     name: Run Unittests
     runs-on: ubuntu-latest
-    container: joomlaprojects/docker-images:php8.2
+    container: joomlaprojects/docker-images:php8.3
     needs: [code-style-php]
     steps:
       - uses: actions/checkout@v6

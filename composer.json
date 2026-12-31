@@ -26,7 +26,7 @@
   ],
   "config": {
     "platform": {
-      "php": "8.2"
+      "php": "8.3"
     }
   },
   "autoload": {
@@ -44,9 +44,9 @@
     "bin/jorobo"
   ],
   "require"    : {
-    "php": "~8.2",
+    "php": "~8.3",
     "ext-simplexml": "*",
-    "consolidation/robo": "^5.1.0",
+    "consolidation/robo": "^5.2.4",
     "joomla/github": "~2|~3|~4",
     "ext-zip": "*",
     "ext-dom": "*"
