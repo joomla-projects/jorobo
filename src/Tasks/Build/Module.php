@@ -164,6 +164,13 @@ class Module extends Base
             ->to($f)
             ->run();
 
+        // Language files inside the module folder
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##EXTENSION_LANGUAGE_FILES##')
+            ->to($this->generateExtensionLanguageFileList($this->source))
+            ->run();
+
         // Media files
         $f = $this->generateFileList($this->getFiles('media'));
 
