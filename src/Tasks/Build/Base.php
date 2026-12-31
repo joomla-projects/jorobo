@@ -249,10 +249,7 @@ abstract class Base extends JTask
 
             // Ignore hidden files
             if (substr($entry, 0, 1) != '.') {
-                if (
-                    isset($this->getJConfig()->exclude)
-                    && in_array($entry, explode(',', $this->getJConfig()->exclude))
-                ) {
+                if ($this->isExcluded($p)) {
                     continue;
                 }
 
@@ -264,9 +261,7 @@ abstract class Base extends JTask
                         ->run();
                 } else {
                     $map[] = ["folder" => $entry];
-                    $this->taskCopyDir([$p => $tar . "/" . $entry])
-                        ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
-                        ->run();
+                    $this->copyFolder($p, $tar . "/" . $entry);
                 }
             }
         }
@@ -274,6 +269,89 @@ abstract class Base extends JTask
         closedir($hdl);
 
         return $map;
+    }
+
+    /**
+     * Copies a folder recursively, leaving out the files and folders matching the "exclude" setting
+     *
+     * @param   string  $source  Source folder
+     * @param   string  $target  Target folder
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function copyFolder($source, $target)
+    {
+        $stack = $this->taskFilesystemStack()
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->mkdir($target);
+
+        $folders = [];
+        $hdl     = opendir($source);
+
+        while (($entry = readdir($hdl)) !== false) {
+            if ($entry === '.' || $entry === '..' || $this->isExcluded($source . "/" . $entry)) {
+                continue;
+            }
+
+            if (is_dir($source . "/" . $entry)) {
+                $folders[] = $entry;
+            } else {
+                $stack->copy($source . "/" . $entry, $target . "/" . $entry);
+            }
+        }
+
+        closedir($hdl);
+
+        $stack->run();
+
+        foreach ($folders as $folder) {
+            $this->copyFolder($source . "/" . $folder, $target . "/" . $folder);
+        }
+    }
+
+    /**
+     * Checks if a file or folder matches one of the comma-separated glob patterns of the "exclude" setting
+     *
+     * A pattern without a slash (e.g. "node_modules" or "*.scss") is matched against the file or folder name
+     * on every level. A pattern with a slash (e.g. "media/com_foo/scss") is matched against the path relative to
+     * the source folder; "*" doesn't match a slash there.
+     *
+     * @param   string  $path  Path of the file or folder in the source folder
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isExcluded($path)
+    {
+        $patterns = array_filter(array_map('trim', explode(',', (string) ($this->getJConfig()->exclude ?? ''))));
+
+        if (!$patterns) {
+            return false;
+        }
+
+        $path   = str_replace('\\', '/', $path);
+        $source = rtrim(str_replace('\\', '/', $this->getSourceFolder()), '/') . '/';
+
+        $relative = str_starts_with($path, $source) ? substr($path, strlen($source)) : $path;
+
+        foreach ($patterns as $pattern) {
+            $pattern = trim(str_replace('\\', '/', $pattern), '/');
+
+            if (strpos($pattern, '/') === false) {
+                $matches = fnmatch($pattern, basename($path));
+            } else {
+                $matches = fnmatch($pattern, $relative, FNM_PATHNAME);
+            }
+
+            if ($matches) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

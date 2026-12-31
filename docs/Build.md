@@ -34,6 +34,16 @@ The build task reads all its settings from `jorobo.ini` in the repository root.
 | `version` | Release version (e.g. `5.0.0`) |
 | `source` | Source folder, relative to the repository root (default: `src`) |
 | `target` | Space-separated list of deploy targets to run after the build (e.g. `zip`, `package`, `zip release`) |
+| `exclude` | Comma-separated glob patterns of files and folders to leave out of the build (see below) |
+
+`exclude` patterns use `*`, `?` and `[...]` like a shell. A pattern without a slash is matched against the
+file or folder name on every level, e.g. `node_modules`, `*.scss` or `*.map`. A pattern with a slash is matched
+against the path relative to the source folder, e.g. `media/com_foo/scss` or `modules/*/tests`; there `*` doesn't
+match a slash.
+
+```ini
+exclude = "node_modules, *.scss, modules/*/tests"
+```
 
 Example:
 
