@@ -119,7 +119,7 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 3. **Commits and pushes** `CHANGELOG.md` to the configured `branch` on `remote`.
 4. **Creates and pushes a git tag** named after the version.
 5. **Creates a GitHub pre-release** named `<extension> <version>`, with the list of changes as the release body.
-6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`.
+6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`. The asset keeps the archive's file name unless `asset_name` is set.
 
 #### `changelog_source` values
 
@@ -127,6 +127,15 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 |---|---|
 | `commits` (default) | First line of each commit message |
 | `pr` | Titles of merged pull requests; closed but unmerged pull requests are skipped |
+
+#### Asset name and label
+
+| Key | Description |
+|---|---|
+| `asset_name` | File name of the uploaded asset on GitHub. Default: the archive's file name. GitHub renames assets whose names contain special characters, so stick to letters, digits, `-`, `_` and `.`. |
+| `asset_label` | Display text that GitHub shows for the asset in place of its file name. Default: none. |
+
+`##EXTENSION##` (the `extension` setting) and `##VERSION##` are replaced in both, e.g. `asset_name = ##EXTENSION##.zip` for a download URL that doesn't change between releases, or `asset_label = "##EXTENSION## ##VERSION## (install in Joomla)"`.
 
 ```ini
 target = zip release

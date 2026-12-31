@@ -234,6 +234,33 @@ class Release extends Base
     }
 
     /**
+     * Get the URL to upload the release asset to, with the asset name and label from the configuration
+     *
+     * @param   string  $uploadUrl  The upload URL template of the release (ending in {?name,label})
+     * @param   string  $zipfile    The file name of the archive, used if no asset_name is configured
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getAssetUploadUrl($uploadUrl, $zipfile)
+    {
+        $github       = $this->getJConfig()->github;
+        $placeholders = ['##EXTENSION##', '##VERSION##'];
+        $values       = [$this->getJConfig()->extension, $this->getJConfig()->version];
+
+        $name  = trim(str_replace($placeholders, $values, (string) ($github->asset_name ?? '')));
+        $label = trim(str_replace($placeholders, $values, (string) ($github->asset_label ?? '')));
+        $query = '?name=' . rawurlencode($name !== '' ? $name : $zipfile);
+
+        if ($label !== '') {
+            $query .= '&label=' . rawurlencode($label);
+        }
+
+        return str_replace('{?name,label}', $query, $uploadUrl);
+    }
+
+    /**
      * Upload build Zip- or Packagefile to GitHub
      *
      * @param   string  $version      The release version
@@ -260,7 +287,7 @@ class Release extends Base
         $this->printTaskInfo('Uploading the Extension package to the Github release: ' . $version);
 
         // GitHub no longer accepts the token as query parameter, it has to be sent in the Authorization header
-        $uploadUrl = str_replace("{?name,label}", "?name=" . rawurlencode($zipfile), $upload_url);
+        $uploadUrl = $this->getAssetUploadUrl($upload_url, $zipfile);
         $request   = curl_init($uploadUrl);
 
         curl_setopt($request, CURLOPT_POST, true);
