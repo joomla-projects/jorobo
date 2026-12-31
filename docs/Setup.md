@@ -126,6 +126,8 @@ text    = "
 "
 ```
 
+`exclude` is a comma-separated list of folders that the `headers` and `bump` commands skip. Each entry is matched against whole folder names below the source folder: `vendor` skips `vendor/` and `media/vendor/` but not `vendors/`, and `admin/vendor` skips only that path.
+
 ---
 
 ## Available commands

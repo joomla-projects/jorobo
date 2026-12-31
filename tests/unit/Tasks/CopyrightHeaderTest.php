@@ -259,6 +259,37 @@ class CopyrightHeaderTest extends TestCase
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
     }
 
+    public function testRunExcludeMatchesWholeFolderNamesOnly(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni('lib, admin/vendor');
+
+        $original = '<?php' . PHP_EOL . 'echo 1;';
+        $this->writeSourceFile('lib/a.php', $original);
+        $this->writeSourceFile('libraries/b.php', $original);
+        $this->writeSourceFile('admin/vendor/c.php', $original);
+        $this->writeSourceFile('site/vendor/d.php', $original);
+
+        $this->newTask()->run();
+
+        $this->assertSame($original, $this->readSourceFile('lib/a.php'));
+        $this->assertStringContainsString('@copyright', $this->readSourceFile('libraries/b.php'));
+        $this->assertSame($original, $this->readSourceFile('admin/vendor/c.php'));
+        $this->assertStringContainsString('@copyright', $this->readSourceFile('site/vendor/d.php'));
+    }
+
+    public function testRunExcludeIgnoresThePathOutsideTheSourceFolder(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni(basename($this->tmpDir));
+
+        $this->writeSourceFile('a.php', '<?php' . PHP_EOL . 'echo 1;');
+
+        $this->newTask()->run();
+
+        $this->assertStringContainsString('@copyright', $this->readSourceFile('a.php'));
+    }
+
     public function testRunReplacesYearPlaceholderInAddedHeader(): void
     {
         $this->writeSourceFile('dated.php', implode(PHP_EOL, ['<?php', 'class Dated {}']));
