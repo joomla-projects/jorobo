@@ -8,11 +8,42 @@
  * @license    GNU General Public License version 2 or later; see LICENSE.txt
  */
 
-require_once __DIR__ . '/../../../autoload.php';
+// Composer's bin proxy tells us where the autoloader is, which also works with a custom vendor-dir
+if (isset($_composer_autoload_path)) {
+    require_once $_composer_autoload_path;
+} elseif (is_file(__DIR__ . '/../vendor/autoload.php')) {
+    // Running from a checkout of JoRobo itself
+    require_once __DIR__ . '/../vendor/autoload.php';
+} else {
+    require_once __DIR__ . '/../../../autoload.php';
+}
 
+use Composer\InstalledVersions;
 use Symfony\Component\Console\Application;
 
-define('JPATH_ROOT', dirname(__DIR__,4));
+/**
+ * The project to work on is the root package JoRobo is installed in. For a global installation the root package is
+ * Composer's home directory, so use the current directory if it isn't inside the root package.
+ */
+$jpathRoot = realpath(getcwd()) ?: getcwd();
+$rootPath  = realpath(InstalledVersions::getRootPackage()['install_path']);
+
+if ($rootPath !== false) {
+    $inRoot = rtrim($jpathRoot, '\\/') . DIRECTORY_SEPARATOR;
+    $prefix = rtrim($rootPath, '\\/') . DIRECTORY_SEPARATOR;
+
+    // Paths on Windows are case-insensitive
+    if (DIRECTORY_SEPARATOR === '\\') {
+        $inRoot = strtolower($inRoot);
+        $prefix = strtolower($prefix);
+    }
+
+    if (str_starts_with($inRoot, $prefix)) {
+        $jpathRoot = $rootPath;
+    }
+}
+
+define('JPATH_ROOT', $jpathRoot);
 define('JOROBO_ROOT', dirname(__DIR__));
 
 $application = new Application();
