@@ -11,6 +11,7 @@ namespace Joomla\Jorobo\Tasks\Deploy;
 
 use Joomla\Github\Github;
 use Joomla\Registry\Registry;
+use Robo\Common\ProcessUtils;
 use Robo\Result;
 
 /**
@@ -56,9 +57,17 @@ class Release extends Base
 
         $this->printTaskInfo("Creating github tag: $version");
 
-        $this->taskGitStack()
-            ->stopOnFail()
-            ->tag($version)
+        $tagMessage = $this->getTagMessage();
+        $gitStack   = $this->taskGitStack()->stopOnFail();
+
+        if ($tagMessage === null) {
+            $gitStack->tag($version);
+        } else {
+            // GitStack::tag() quotes the message with single quotes, which doesn't work on Windows
+            $gitStack->exec(['tag', '-a', '-m', ProcessUtils::escapeArgument($tagMessage), ProcessUtils::escapeArgument((string) $version)]);
+        }
+
+        $gitStack
             ->push($remote, $version)
             ->run();
 
@@ -85,6 +94,35 @@ class Release extends Base
         $this->uploadToGithub($version, $this->getJConfig()->github->token, $response->upload_url);
 
         return Result::success($this);
+    }
+
+    /**
+     * Get the message for an annotated release tag
+     *
+     * @return  ?string  The message or null if a lightweight tag should be created
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getTagMessage()
+    {
+        $github = $this->getJConfig()->github;
+
+        // parse_ini_file() turns "true" into "1" and "false" into ""
+        if (!filter_var($github->annotated_tag ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return null;
+        }
+
+        $message = trim((string) ($github->tag_message ?? ''));
+
+        if ($message === '') {
+            $message = '##EXTENSION## ##VERSION##';
+        }
+
+        return str_replace(
+            ['##EXTENSION##', '##VERSION##'],
+            [$this->getJConfig()->extension, $this->getJConfig()->version],
+            $message
+        );
     }
 
     /**

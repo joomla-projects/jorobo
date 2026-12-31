@@ -117,7 +117,7 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 1. **Collects the changes** from the GitHub API, either commits (`changelog_source = commits`) or merged pull requests (`changelog_source = pr`). Only changes newer than the publication date of the repository's latest release are used. GitHub doesn't count pre-releases as "latest".
 2. **Updates `CHANGELOG.md`** with Robo's changelog task, if there are changes.
 3. **Commits and pushes** `CHANGELOG.md` to the configured `branch` on `remote`.
-4. **Creates and pushes a git tag** named after the version.
+4. **Creates and pushes a git tag** named after the version. This is a lightweight tag unless `annotated_tag` is enabled.
 5. **Creates a GitHub pre-release** named `<extension> <version>`, with the list of changes as the release body.
 6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`.
 
@@ -127,6 +127,15 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 |---|---|
 | `commits` (default) | First line of each commit message |
 | `pr` | Titles of merged pull requests; closed but unmerged pull requests are skipped |
+
+#### Annotated tag
+
+| Key | Description |
+|---|---|
+| `annotated_tag` | `true`, `1`, `on` or `yes` to create an annotated tag (`git tag -a`) instead of a lightweight one. Default `false`. |
+| `tag_message` | Message of the annotated tag. `##EXTENSION##` and `##VERSION##` are replaced. Default `##EXTENSION## ##VERSION##`. Ignored for lightweight tags. |
+
+The annotated tag records who created it and when, and `git describe` finds it without `--tags`. If `tag.gpgSign` is enabled in your git configuration, git signs it.
 
 ```ini
 target = zip release
@@ -138,6 +147,8 @@ token             = ghp_xxxx
 owner             = my-org
 repository        = my-extension
 changelog_source  = commits
+annotated_tag     = true
+tag_message       = "Release ##VERSION##"
 ```
 
 ---
