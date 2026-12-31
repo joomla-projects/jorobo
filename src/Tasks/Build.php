@@ -44,9 +44,14 @@ class Build extends JTask
         $this->prepareDistDirectory();
 
         // Build extension
-        $this->buildExtension($this->params)
+        $result = $this->buildExtension($this->params)
             ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_DEBUG)
             ->run();
+
+        // Don't link or deploy a broken build
+        if (!$result->wasSuccessful()) {
+            return $result;
+        }
 
         // Create symlink to current folder
         if ($this->isWindows()) {

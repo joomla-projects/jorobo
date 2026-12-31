@@ -56,6 +56,8 @@ class Extension extends Base
     /**
      * Build the package
      *
+     * Stops at the first sub-build that fails and returns its result.
+     *
      * @return  Result
      *
      * @since   1.0
@@ -82,7 +84,11 @@ class Extension extends Base
                     continue;
                 }
 
-                $this->buildComponent(substr($component->getFilename(), 4), $this->params)->run();
+                $result = $this->buildComponent(substr($component->getFilename(), 4), $this->params)->run();
+
+                if (!$result->wasSuccessful()) {
+                    return $result;
+                }
             }
         }
 
@@ -103,7 +109,12 @@ class Extension extends Base
                 }
 
                 $this->modules[] = $module->getFilename();
-                $this->buildModule($module->getFilename(), $this->params)->run();
+
+                $result = $this->buildModule($module->getFilename(), $this->params)->run();
+
+                if (!$result->wasSuccessful()) {
+                    return $result;
+                }
             }
         }
 
@@ -126,7 +137,12 @@ class Extension extends Base
                 }
 
                 $this->adminModules[] = $module->getFilename();
-                $this->buildModule($module->getFilename(), $params)->run();
+
+                $result = $this->buildModule($module->getFilename(), $params)->run();
+
+                if (!$result->wasSuccessful()) {
+                    return $result;
+                }
             }
         }
 
@@ -161,7 +177,14 @@ class Extension extends Base
 
                         if (!is_file($p2)) {
                             $this->plugins[] = "plg_" . $type . "_" . $plugin;
-                            $this->buildPlugin($type, $plugin, $this->params)->run();
+
+                            $result = $this->buildPlugin($type, $plugin, $this->params)->run();
+
+                            if (!$result->wasSuccessful()) {
+                                closedir($hdl2);
+                                closedir($hdl);
+                                return $result;
+                            }
                         }
                     }
 
@@ -189,7 +212,13 @@ class Extension extends Base
                 if (!is_file($p)) {
                     // Library folder
                     $this->libraries[] = $entry;
-                    $this->buildLibrary($entry, $this->params, $this->hasComponents)->run();
+
+                    $result = $this->buildLibrary($entry, $this->params, $this->hasComponents)->run();
+
+                    if (!$result->wasSuccessful()) {
+                        closedir($hdl);
+                        return $result;
+                    }
                 }
             }
 
@@ -214,7 +243,13 @@ class Extension extends Base
                 if (!is_file($p)) {
                     // Template folder
                     $this->templates[] = $entry;
-                    $this->buildTemplate($entry, $this->params)->run();
+
+                    $result = $this->buildTemplate($entry, $this->params)->run();
+
+                    if (!$result->wasSuccessful()) {
+                        closedir($hdl);
+                        return $result;
+                    }
                 }
             }
 
@@ -223,12 +258,20 @@ class Extension extends Base
 
         // Build file
         if ($this->hasFile) {
-            $this->buildFile($this->params)->run();
+            $result = $this->buildFile($this->params)->run();
+
+            if (!$result->wasSuccessful()) {
+                return $result;
+            }
         }
 
         // Build component
         if ($this->hasPackage) {
-            $this->buildPackage($this->params)->run();
+            $result = $this->buildPackage($this->params)->run();
+
+            if (!$result->wasSuccessful()) {
+                return $result;
+            }
         }
 
         // Replacements (date, version etc.) in every php file
