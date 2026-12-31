@@ -259,6 +259,31 @@ class CopyrightHeaderTest extends TestCase
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
     }
 
+    public function testRunPutsHeaderInsidePhpWhenCodeFollowsTheOpeningTag(): void
+    {
+        $this->writeSourceFile('tmpl/default.php', implode(PHP_EOL, [
+            "<?php defined('_JEXEC') or die; ?>",
+            '<div class="layout"></div>',
+        ]));
+
+        $expected = implode(PHP_EOL, [
+            '<?php',
+            '/**',
+            ' * @copyright ' . date('Y'),
+            ' */',
+            "defined('_JEXEC') or die; ?>",
+            '<div class="layout"></div>',
+        ]);
+
+        $this->newTask()->run();
+        $this->assertSame($expected, $this->readSourceFile('tmpl/default.php'));
+
+        // A second run replaces the header instead of adding another one
+        $this->resetJConfig();
+        $this->newTask()->run();
+        $this->assertSame($expected, $this->readSourceFile('tmpl/default.php'));
+    }
+
     public function testRunReplacesYearPlaceholderInAddedHeader(): void
     {
         $this->writeSourceFile('dated.php', implode(PHP_EOL, ['<?php', 'class Dated {}']));

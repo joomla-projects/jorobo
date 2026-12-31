@@ -162,6 +162,17 @@ class CopyrightHeader extends JTask
             $l = trim($l);
 
             if (strpos($l, "<?php") === 0) {
+                $code = trim(substr($l, 5));
+
+                // Code after the opening tag (e.g. "defined('_JEXEC') or die;" followed by the closing tag in
+                // layouts): put the header between the tag and the code, otherwise it would end up after the
+                // closing tag and be printed as HTML
+                if ($code !== '') {
+                    array_splice($lines, $i, 1, array_merge(['<?php'], $text, [$code]));
+
+                    break;
+                }
+
                 continue;
             }
 
