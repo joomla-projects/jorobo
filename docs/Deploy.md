@@ -114,7 +114,7 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 
 #### What it does
 
-1. **Collects the changes** from the GitHub API, either commits (`changelog_source = commits`) or merged pull requests (`changelog_source = pr`). Only changes newer than the publication date of the repository's latest release are used. GitHub doesn't count pre-releases as "latest".
+1. **Collects the changes** from the GitHub API, either the commits of the configured `branch` (`changelog_source = commits`) or the pull requests merged into it (`changelog_source = pr`). Only changes newer than the publication date of the repository's latest release are used. GitHub doesn't count pre-releases as "latest".
 2. **Updates `CHANGELOG.md`** with Robo's changelog task, if there are changes.
 3. **Commits and pushes** `CHANGELOG.md` to the configured `branch` on `remote`.
 4. **Creates and pushes a git tag** named after the version.
