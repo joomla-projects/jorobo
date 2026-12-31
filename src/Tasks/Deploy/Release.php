@@ -46,6 +46,10 @@ class Release extends Base
 
         $changes = $this->getChanges($latest_release, $pulls);
 
+        if ($this->isDryRun()) {
+            return $this->dryRun($changes);
+        }
+
         $this->changelogUpdate($changes);
 
         $this->taskGitStack()
@@ -85,6 +89,56 @@ class Release extends Base
         $this->uploadToGithub($version, $this->getJConfig()->github->token, $response->upload_url);
 
         return Result::success($this);
+    }
+
+    /**
+     * Check if the release should only be simulated
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isDryRun()
+    {
+        // parse_ini_file() turns "true" into "1" and "false" into ""
+        return filter_var($this->getJConfig()->github->dry_run ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Print what the release would do, without changing anything locally, in git or on GitHub
+     *
+     * @param   string[]  $changes  The changes since the last release
+     *
+     * @return  Result
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function dryRun($changes)
+    {
+        $version    = $this->getJConfig()->version;
+        $github     = $this->getJConfig()->github;
+        $archive    = $this->params['base'] . '/dist/' . $this->getArchiveFile();
+        $repository = $github->owner . '/' . $github->repository;
+
+        $this->printTaskInfo('Dry run: nothing is committed, pushed or published');
+
+        if (empty($changes)) {
+            $this->printTaskInfo('No changes since the last release, CHANGELOG.md would not be updated');
+        } else {
+            $this->printTaskInfo("Changes since the last release, CHANGELOG.md would be updated with:\n* " . implode("\n* ", $changes));
+        }
+
+        $this->printTaskInfo("Would commit CHANGELOG.md and push it to $github->remote $github->branch");
+        $this->printTaskInfo("Would create the tag $version and push it to $github->remote");
+        $this->printTaskInfo('Would create the release "' . $this->getJConfig()->extension . ' ' . $version . "\" at https://github.com/$repository/releases/tag/$version");
+
+        if (is_file($archive)) {
+            $this->printTaskInfo("Would upload $archive (" . filesize($archive) . ' bytes)');
+        } else {
+            $this->printTaskWarning("Would upload $archive, but the file doesn't exist");
+        }
+
+        return Result::success($this, 'Dry run finished');
     }
 
     /**
@@ -234,6 +288,25 @@ class Release extends Base
     }
 
     /**
+     * Get the file name of the archive in dist/ that is uploaded to the release
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getArchiveFile()
+    {
+        $deploy  = explode(' ', $this->getJConfig()->target);
+        $zipfile = $this->getExtensionName() . '-' . $this->getJConfig()->version . '.zip';
+
+        if (in_array('package', $deploy)) {
+            $zipfile = 'pkg-' . $zipfile;
+        }
+
+        return $zipfile;
+    }
+
+    /**
      * Upload build Zip- or Packagefile to GitHub
      *
      * @param   string  $version      The release version
@@ -246,12 +319,7 @@ class Release extends Base
      */
     protected function uploadToGithub($version, $githubToken, $upload_url)
     {
-        $deploy  = explode(' ', $this->getJConfig()->target);
-        $zipfile = $this->getExtensionName() . '-' . $this->getJConfig()->version . '.zip';
-
-        if (in_array('package', $deploy)) {
-            $zipfile = 'pkg-' . $zipfile;
-        }
+        $zipfile = $this->getArchiveFile();
 
         $zipfilepath = $this->params['base'] . '/dist/' . $zipfile;
 

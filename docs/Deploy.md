@@ -128,6 +128,12 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 | `commits` (default) | First line of each commit message |
 | `pr` | Titles of merged pull requests; closed but unmerged pull requests are skipped |
 
+#### Dry run
+
+Set `dry_run = true` in the `[github]` section to check a release before publishing it. The task then only runs step 1, which reads from the GitHub API, and prints what steps 2 to 6 would do: the changes for `CHANGELOG.md`, the commit and tag it would push, the release it would create and the archive it would upload (with a warning if the archive doesn't exist). It doesn't change `CHANGELOG.md`, runs no git command and writes nothing to GitHub.
+
+The dry run only covers the `release` target. Other targets in `target`, for example `ftp`, still run, so remove them for the dry run.
+
 ```ini
 target = zip release
 
