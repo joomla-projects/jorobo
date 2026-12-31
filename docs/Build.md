@@ -134,6 +134,25 @@ The sub-tasks generate installer manifest files by replacing placeholder tokens 
 | `##FILES##` | Files copied into a plugin directory |
 | `##LANGUAGE_FILES##` | Language files for a module or plugin |
 | `##MEDIA_FILES##` | Files copied into the `media/` subtree |
+| `##UPDATE_SCHEMAS##` | One `<schemapath>` per folder in `sql/updates/` of a component (admin part), module or plugin |
+
+#### SQL update files
+
+Put the SQL update files of a component into `administrator/components/com_<name>/sql/updates/<type>/`
+(of a module or plugin into `sql/updates/<type>/` inside its folder), one file per version, e.g.
+`sql/updates/mysql/1.2.0.sql`. They are copied with the extension. Declare them in the manifest with
+`##UPDATE_SCHEMAS##`:
+
+```xml
+<update>
+    <schemas>
+        ##UPDATE_SCHEMAS##
+    </schemas>
+</update>
+```
+
+The build writes one entry per type folder it finds, e.g.
+`<schemapath type="mysql">sql/updates/mysql</schemapath>`.
 
 ---
 

@@ -436,6 +436,37 @@ abstract class Base extends JTask
     }
 
     /**
+     * Generate the <schemapath> list for the SQL update folders of an extension
+     *
+     * Every folder in sql/updates/ (e.g. sql/updates/mysql) is declared with its name as the database type.
+     *
+     * @param   string  $folder  The extension folder in the build (the folder the manifest paths are relative to)
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function generateSchemaPathList($folder)
+    {
+        $paths = glob($folder . '/sql/updates/*', GLOB_ONLYDIR);
+
+        if (!$paths) {
+            return "";
+        }
+
+        sort($paths);
+
+        $text = [];
+
+        foreach ($paths as $path) {
+            $type   = basename($path);
+            $text[] = '<schemapath type="' . $type . '">sql/updates/' . $type . '</schemapath>';
+        }
+
+        return implode("\n", $text);
+    }
+
+    /**
      * Create sha256 CHECKSUM file for files of an extension
      *
      * @param $folders string[] Array of relative folders to generate the checksums for

@@ -256,6 +256,13 @@ class Component extends Base
                 ->from('##BACKEND_LANGUAGE_FILES##')
                 ->to($f)
                 ->run();
+
+            // SQL update folders
+            $this->taskReplaceInFile($xmlFile)
+                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+                ->from('##UPDATE_SCHEMAS##')
+                ->to($this->generateSchemaPathList($adminFolder))
+                ->run();
         }
 
         if ($this->hasApi) {
