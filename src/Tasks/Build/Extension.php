@@ -231,13 +231,14 @@ class Extension extends Base
             $this->buildPackage($this->params)->run();
         }
 
-        // Replacements (date, version etc.) in every php file
+        // Replacements (date, version etc.) in every php, js, xml and json file
+        // (code and layouts, forms, access.xml, joomla.asset.json etc.)
         $this->printTaskInfo('Doing replacements in files');
         $dir = new \RecursiveDirectoryIterator($this->getBuildFolder(), \RecursiveDirectoryIterator::SKIP_DOTS);
         $it  = new \RecursiveIteratorIterator($dir);
 
         foreach ($it as $file) {
-            if (in_array(pathinfo($file, PATHINFO_EXTENSION), ['php', 'js'])) {
+            if (in_array(pathinfo($file, PATHINFO_EXTENSION), ['php', 'js', 'xml', 'json'])) {
                 $this->replaceInFile($file);
             }
         }
