@@ -93,7 +93,7 @@ The `<files>` list in the package manifest is not generated. It has to list ever
 
 ### `release` – GitHub Release
 
-**Produces:** A GitHub pre-release at `github.com/<owner>/<repository>/releases/tag/<version>` with the archive attached.
+**Produces:** A GitHub release (a pre-release by default, see `release_type`) at `github.com/<owner>/<repository>/releases/tag/<version>` with the archive attached.
 
 #### Prerequisites
 
@@ -118,7 +118,7 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 2. **Updates `CHANGELOG.md`** with Robo's changelog task, if there are changes.
 3. **Commits and pushes** `CHANGELOG.md` to the configured `branch` on `remote`.
 4. **Creates and pushes a git tag** named after the version.
-5. **Creates a GitHub pre-release** named `<extension> <version>`, with the list of changes as the release body.
+5. **Creates a GitHub release** named `<extension> <version>`, with the list of changes as the release body. Whether it's a draft, a pre-release or a full release depends on `release_type`.
 6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`.
 
 #### `changelog_source` values
@@ -127,6 +127,16 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 |---|---|
 | `commits` (default) | First line of each commit message |
 | `pr` | Titles of merged pull requests; closed but unmerged pull requests are skipped |
+
+#### `release_type` values
+
+| Value | Result |
+|---|---|
+| `prerelease` (default) | Published pre-release. GitHub doesn't mark it as the latest release. |
+| `draft` | Unpublished draft. The tag is pushed and the archive is attached, but the release is only visible to collaborators until you publish it on GitHub. |
+| `latest` | Published full release, which GitHub marks as the repository's latest release. |
+
+Any other value stops the release with an error before anything is committed or pushed.
 
 ```ini
 target = zip release
@@ -138,6 +148,7 @@ token             = ghp_xxxx
 owner             = my-org
 repository        = my-extension
 changelog_source  = commits
+release_type      = latest
 ```
 
 ---
