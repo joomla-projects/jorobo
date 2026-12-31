@@ -88,14 +88,14 @@ class Library extends Base
         }
 
         // Build media (relative path)
-        $media = $this->buildMedia("media/" . $lib, $lib);
+        $media = $this->buildMedia("media/" . $lib, $lib, $this->params);
         $media->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
             ->run();
 
         $this->addFiles('media', $media->getResultFiles());
 
         // Build language files for the component
-        $language = $this->buildLanguage($lib)
+        $language = $this->buildLanguage($lib, $this->params)
             ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
             ->run();
 

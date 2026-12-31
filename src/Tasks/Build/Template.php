@@ -74,7 +74,7 @@ class Template extends Base
             $mediaFolder = "media/" . $this->templateName;
         }
 
-        $media = $this->buildMedia($mediaFolder, 'tpl_' . $this->templateName);
+        $media = $this->buildMedia($mediaFolder, 'tpl_' . $this->templateName, $this->params);
         $media->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
             ->run();
 
@@ -82,7 +82,7 @@ class Template extends Base
 
         // Build language files for the component
         if (is_dir($this->getSourceFolder() . '/language')) {
-            $language = $this->buildLanguage('tpl_' . $this->templateName)
+            $language = $this->buildLanguage('tpl_' . $this->templateName, $this->params)
                 ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
                 ->run();
         }

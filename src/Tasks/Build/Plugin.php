@@ -72,7 +72,7 @@ class Plugin extends Base
         $checksumFiles = ['plugins/' . $this->plgType . '/' . $this->plgName];
 
         // Build media (relative path)
-        $media = $this->buildMedia("media/plg_" . $this->plgType . "_" . $this->plgName, 'plg_' . $this->plgType . "_" . $this->plgName);
+        $media = $this->buildMedia("media/plg_" . $this->plgType . "_" . $this->plgName, 'plg_' . $this->plgType . "_" . $this->plgName, $this->params);
         $media->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
             ->run();
 
@@ -85,7 +85,7 @@ class Plugin extends Base
 
         // Build language files
         if (is_dir($this->getSourceFolder() . '/administrator/language')) {
-            $this->buildLanguage("plg_" . $this->plgType . "_" . $this->plgName)
+            $this->buildLanguage("plg_" . $this->plgType . "_" . $this->plgName, $this->params)
                 ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
                 ->run();
         }
