@@ -14,6 +14,7 @@
  */
 
 use Joomla\Jorobo\Tasks\Tasks as loadReleaseTasks;
+use Robo\Result;
 use Robo\Tasks;
 
 require_once 'vendor/autoload.php';
@@ -41,6 +42,9 @@ class RoboFile extends Tasks
     {
         // Set default timezone (so no warnings are generated if it is not set)
         date_default_timezone_set('UTC');
+
+        // Abort on the first failing task, so that commands exit with a non-zero code
+        $this->stopOnFail(true);
     }
 
     /**
@@ -48,42 +52,42 @@ class RoboFile extends Tasks
      *
      * @param   array  $params  Additional params
      *
-     * @return  void
+     * @return  Result
      * @since   __DEPLOY_VERSION__
      */
-    public function build($params = ['dev' => false])
+    public function build($params = ['dev' => false]): Result
     {
         if (!file_exists('jorobo.ini')) {
             $this->_copy('jorobo.dist.ini', 'jorobo.ini');
         }
 
-        $this->task(\Joomla\Jorobo\Tasks\Build::class, $params)->run();
+        return $this->task(\Joomla\Jorobo\Tasks\Build::class, $params)->run();
     }
 
     /**
      * Update copyright headers for this project. (Set the text up in the jorobo.ini)
      *
-     * @return  void
+     * @return  Result
      * @since   __DEPLOY_VERSION__
      */
-    public function headers()
+    public function headers(): Result
     {
         if (!file_exists('jorobo.ini')) {
             $this->_copy('jorobo.dist.ini', 'jorobo.ini');
         }
 
-        $this->task(\Joomla\Jorobo\Tasks\CopyrightHeader::class)->run();
+        return $this->task(\Joomla\Jorobo\Tasks\CopyrightHeader::class)->run();
     }
 
     /**
      * Update Version __DEPLOY_VERSION__ in Component. (Set the version up in the jorobo.ini)
      *
-     * @return  void
+     * @return  Result
      * @since   __DEPLOY_VERSION__
      */
-    public function bump()
+    public function bump(): Result
     {
-        $this->task(\Joomla\Jorobo\Tasks\BumpVersion::class)->run();
+        return $this->task(\Joomla\Jorobo\Tasks\BumpVersion::class)->run();
     }
 
     /**
@@ -91,42 +95,42 @@ class RoboFile extends Tasks
      *
      * @param   String  $target  The target joomla instance
      *
-     * @return  void
+     * @return  Result
      * @since   __DEPLOY_VERSION__
      *
      */
-    public function map($target)
+    public function map($target): Result
     {
-        $this->task(\Joomla\Jorobo\Tasks\Map::class, $target)->run();
+        return $this->task(\Joomla\Jorobo\Tasks\Map::class, $target)->run();
     }
 
     /**
      * Generate joomla.asset.json files
      *
-     * @return  void
+     * @return  Result
      * @since   __DEPLOY_VERSION__
      */
-    public function assetJSON()
+    public function assetJSON(): Result
     {
         if (!file_exists('jorobo.ini')) {
             $this->_copy('jorobo.dist.ini', 'jorobo.ini');
         }
 
-        $this->task(\Joomla\Jorobo\Tasks\AssetJSON::class)->run();
+        return $this->task(\Joomla\Jorobo\Tasks\AssetJSON::class)->run();
     }
 
     /**
      * Generate/extend changelog.xml
      *
-     * @return  void
+     * @return  Result
      * @since   __DEPLOY_VERSION__
      */
-    public function changelog()
+    public function changelog(): Result
     {
         if (!file_exists('jorobo.ini')) {
             $this->_copy('jorobo.dist.ini', 'jorobo.ini');
         }
 
-        $this->task(\Joomla\Jorobo\Tasks\Changelog::class)->run();
+        return $this->task(\Joomla\Jorobo\Tasks\Changelog::class)->run();
     }
 }
