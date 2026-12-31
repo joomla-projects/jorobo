@@ -134,6 +134,7 @@ The sub-tasks generate installer manifest files by replacing placeholder tokens 
 | `##FILES##` | Files copied into a plugin directory |
 | `##LANGUAGE_FILES##` | Language files for a module or plugin |
 | `##MEDIA_FILES##` | Files copied into the `media/` subtree |
+| `##PACKAGE_FILES##` | One `<file>` entry per extension in the build, for the package manifest (see the `package` target in [Deploy](Deploy.md)) |
 
 ---
 

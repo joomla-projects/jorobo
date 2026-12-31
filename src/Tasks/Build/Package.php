@@ -114,5 +114,70 @@ class Package extends Base
             ->from('##LANGUAGE_FILES##')
             ->to($f)
             ->run();
+
+        // Extensions in the package
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##PACKAGE_FILES##')
+            ->to($this->generatePackageFileList())
+            ->run();
+    }
+
+    /**
+     * Generate the <file> list of the extensions in the package
+     *
+     * The list is generated from the extensions in the build folder and uses the zip names of the package
+     * deployment (Deploy\Package). Libraries come first, so the other extensions can use them during installation.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function generatePackageFileList()
+    {
+        $build = $this->getBuildFolder();
+        $text  = [];
+
+        $folders = function ($pattern) use ($build) {
+            $result = glob($build . '/' . $pattern, GLOB_ONLYDIR) ?: [];
+
+            sort($result);
+
+            return $result;
+        };
+
+        foreach ($folders('libraries/*') as $folder) {
+            $name = basename($folder);
+
+            // Same zip name as in Deploy\Package::createLibraryZips()
+            $zip = substr($name, 0, 3) != 'lib' ? 'lib_' . $name : $name;
+
+            $text[] = '<file type="library" id="' . $name . '">' . $zip . '.zip</file>';
+        }
+
+        foreach ($folders('administrator/components/com_*') as $folder) {
+            $name   = basename($folder);
+            $text[] = '<file type="component" id="' . $name . '">' . $name . '.zip</file>';
+        }
+
+        foreach (['site' => 'modules/mod_*', 'administrator' => 'administrator/modules/mod_*'] as $client => $pattern) {
+            foreach ($folders($pattern) as $folder) {
+                $name   = basename($folder);
+                $text[] = '<file type="module" id="' . $name . '" client="' . $client . '">' . $name . '.zip</file>';
+            }
+        }
+
+        foreach ($folders('plugins/*/*') as $folder) {
+            $name   = basename($folder);
+            $group  = basename(dirname($folder));
+            $text[] = '<file type="plugin" id="' . $name . '" group="' . $group . '">plg_' . $group . '_' . $name . '.zip</file>';
+        }
+
+        foreach ($folders('templates/*') as $folder) {
+            $name   = basename($folder);
+            $text[] = '<file type="template" id="' . $name . '" client="site">tpl_' . $name . '.zip</file>';
+        }
+
+        return implode("\n", $text);
     }
 }
