@@ -146,6 +146,13 @@ class Plugin extends Base
             ->to($f)
             ->run();
 
+        // SQL update folders
+        $this->taskReplaceInFile($xmlFile)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from('##UPDATE_SCHEMAS##')
+            ->to($this->generateSchemaPathList($this->target))
+            ->run();
+
         // Language files
         $f = $this->generateLanguageFileList($this->getFiles('backendLanguage'));
 
