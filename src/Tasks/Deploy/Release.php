@@ -143,16 +143,29 @@ class Release extends Base
 
         $this->printTaskInfo('Get latest Release commit ' . $owner . "/" . $repository);
 
+        // The releases are created as prereleases, which /releases/latest ignores. Use the release list instead,
+        // which contains prereleases and drafts, and take the most recently published release.
         try {
-            $latest_release = $github->repositories->releases->get(
-                $owner,
-                $repository,
-                'latest'
-            );
+            $releases = $github->repositories->releases->getList($owner, $repository);
         } catch (\Exception $e) {
-            $this->printTaskInfo($owner . "/" . $repository . " has no Release");
+            $releases = [];
+        }
 
-            return false;
+        $latest_release = false;
+
+        foreach ($releases as $release) {
+            // Drafts are not published yet
+            if (!empty($release->draft) || empty($release->published_at)) {
+                continue;
+            }
+
+            if (!$latest_release || strtotime($release->published_at) > strtotime($latest_release->published_at)) {
+                $latest_release = $release;
+            }
+        }
+
+        if (!$latest_release) {
+            $this->printTaskInfo($owner . "/" . $repository . " has no Release");
         }
 
         return $latest_release;
