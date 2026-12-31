@@ -39,6 +39,15 @@ class Release extends Base
         $owner      = $this->getJConfig()->github->owner;
         $repository = $this->getJConfig()->github->repository;
 
+        $releaseFlags = $this->getReleaseFlags();
+
+        if ($releaseFlags === null) {
+            return Result::error(
+                $this,
+                'Unknown release_type "' . $this->getJConfig()->github->release_type . '", use draft, prerelease or latest'
+            );
+        }
+
         $this->printTaskInfo('Creating package ' . $this->getJConfig()->extension . " " . $this->getJConfig()->version);
 
         $latest_release = $this->getLatestReleases();
@@ -76,8 +85,8 @@ class Release extends Base
             '',
             $this->getJConfig()->extension . " " . $version,
             $changesInRelease,
-            false,
-            true
+            $releaseFlags['draft'],
+            $releaseFlags['prerelease']
         );
 
         $this->printTaskInfo(print_r($repository, true));
@@ -85,6 +94,35 @@ class Release extends Base
         $this->uploadToGithub($version, $this->getJConfig()->github->token, $response->upload_url);
 
         return Result::success($this);
+    }
+
+    /**
+     * Get the draft and prerelease flags for the GitHub release from the release_type setting
+     *
+     * "draft" creates an unpublished draft, "prerelease" (the default) a published pre-release and
+     * "latest" a published full release, which GitHub marks as the latest release.
+     *
+     * @return  ?array  The flags (keys draft and prerelease) or null if the setting is unknown
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getReleaseFlags()
+    {
+        $type = strtolower(trim((string) ($this->getJConfig()->github->release_type ?? '')));
+
+        switch ($type) {
+            case 'draft':
+                return ['draft' => true, 'prerelease' => false];
+
+            case '':
+            case 'prerelease':
+                return ['draft' => false, 'prerelease' => true];
+
+            case 'latest':
+                return ['draft' => false, 'prerelease' => false];
+        }
+
+        return null;
     }
 
     /**
