@@ -307,14 +307,12 @@ abstract class JTask extends \Robo\Tasks implements TaskInterface, VerbosityThre
      */
     private function determineTarget($jConfig)
     {
-        if (!isset($jConfig->extension)) {
-            return 'unnamed';
-        }
+        $extension = $jConfig->extension ?? 'unnamed';
 
-        $target = "/dist/" . $jConfig->extension;
+        $target = "/dist/" . $extension;
 
         if (!empty($jConfig->version)) {
-            $target = "/dist/" . $jConfig->extension . "-" . $jConfig->version;
+            $target = "/dist/" . $extension . "-" . $jConfig->version;
 
             return $target;
         }
