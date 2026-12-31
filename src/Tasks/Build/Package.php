@@ -51,7 +51,7 @@ class Package extends Base
 
         // Build language files for the package
         if (is_dir($this->getSourceFolder() . '/language') || is_dir($this->getSourceFolder() . '/administrator/language')) {
-            $language = $this->buildLanguage("pkg_" . $this->getExtensionName())
+            $language = $this->buildLanguage("pkg_" . $this->getExtensionName(), $this->params)
                 ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
                 ->run();
         }
