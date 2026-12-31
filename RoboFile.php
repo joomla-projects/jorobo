@@ -49,6 +49,18 @@ class RoboFile extends \Robo\Tasks
     }
 
     /**
+     * Remove the links created by map from a Joomla installation.
+     *
+     * @param   String  $target  The target joomla instance
+     *
+     * @return  void
+     */
+    public function unmap($target, $params = ['base' => JPATH_BASE])
+    {
+        $this->task(\Joomla\Jorobo\Tasks\Unmap::class, $target, $params)->run();
+    }
+
+    /**
      * Build the joomla extension package
      *
      * @param   array  $params  Additional params

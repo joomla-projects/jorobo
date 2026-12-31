@@ -2,6 +2,9 @@
 ### Map into Joomla installation
 With the command `vendor/bin/robo map <target>` you can map the extension folders into an existing Joomla installation. Each main extension folder is mapped individually with a symlink. Please note that for this to work in Windows, the command has to be run in an elevated command prompt.
 
+### Remove the mapping
+`vendor/bin/robo unmap <target>` removes the links that `map` created in the Joomla installation at `<target>`. It walks the same source folders as `map` and only removes a path in the installation if it is a symlink pointing to the matching file or folder in your source. Real files and folders (e.g. an extension installed the normal way) and links pointing elsewhere are left alone. The source files are never touched.
+
 ### Add Copyright header
 The command `vendor/bin/robo headers` removes the file docblock from each php file in the source folder and adds in the header which has been set up in the `jorobo.ini`.
 

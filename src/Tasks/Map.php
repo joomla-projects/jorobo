@@ -71,6 +71,20 @@ class Map extends JTask
             return Result::error($this, 'checkFolders failed');
         }
 
+        $this->processSourceFolder();
+
+        return Result::success($this, "Finished symlinking into Joomla!");
+    }
+
+    /**
+     * Walk through the main folders of the source folder and link each part with symlink()
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function processSourceFolder()
+    {
         $dirHandle = opendir($this->getSourceFolder());
 
         // Get all main dirs
@@ -89,8 +103,6 @@ class Map extends JTask
         }
 
         closedir($dirHandle);
-
-        return Result::success($this, "Finished symlinking into Joomla!");
     }
 
     /**
@@ -325,7 +337,7 @@ class Map extends JTask
      *
      * @since   1.0
      */
-    private function symlink($source, $target)
+    protected function symlink($source, $target)
     {
         if (file_exists($target)) {
             if (is_dir($target)) {
