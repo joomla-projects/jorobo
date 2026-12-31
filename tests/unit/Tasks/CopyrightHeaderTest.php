@@ -11,6 +11,7 @@ namespace Joomla\Jorobo\Tests\Tasks;
 
 use Joomla\Jorobo\Tasks\CopyrightHeader;
 use Joomla\Jorobo\Tasks\JTask;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Robo\Traits\TestTasksTrait;
 use Symfony\Component\Filesystem\Filesystem;
@@ -257,6 +258,39 @@ class CopyrightHeaderTest extends TestCase
         $this->newTask()->run();
 
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
+    }
+
+    #[DataProvider('lineEndingProvider')]
+    public function testRunKeepsTheLineEndingsOfTheFile(string $eol): void
+    {
+        $this->writeSourceFile('eol.php', implode($eol, [
+            '<?php',
+            '/**',
+            ' * @copyright Old Corp',
+            ' */',
+            'class Eol {}',
+            '',
+        ]));
+
+        $this->newTask()->run();
+
+        $expected = implode($eol, [
+            '<?php',
+            '/**',
+            ' * @copyright ' . date('Y'),
+            ' */',
+            'class Eol {}',
+            '',
+        ]);
+        $this->assertSame($expected, $this->readSourceFile('eol.php'));
+    }
+
+    public static function lineEndingProvider(): array
+    {
+        return [
+            'LF'   => ["\n"],
+            'CRLF' => ["\r\n"],
+        ];
     }
 
     public function testRunReplacesYearPlaceholderInAddedHeader(): void
