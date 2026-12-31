@@ -116,10 +116,12 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 
 1. **Collects the changes** from the GitHub API, either commits (`changelog_source = commits`) or merged pull requests (`changelog_source = pr`). Only changes newer than the publication date of the repository's latest release are used. GitHub doesn't count pre-releases as "latest".
 2. **Updates `CHANGELOG.md`** with Robo's changelog task, if there are changes.
-3. **Commits and pushes** `CHANGELOG.md` to the configured `branch` on `remote`.
+3. **Commits `CHANGELOG.md`** (if there are changes) and **pushes** the current `HEAD` to the configured `branch` on `remote`, even if a local branch with another name is checked out.
 4. **Creates and pushes a git tag** named after the version.
 5. **Creates a GitHub pre-release** named `<extension> <version>`, with the list of changes as the release body.
 6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`.
+
+The release stops before step 1 if the tag already exists locally or on `remote`, and it stops before creating the GitHub release if the commit, a push or the tag fails.
 
 #### `changelog_source` values
 
