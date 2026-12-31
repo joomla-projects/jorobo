@@ -105,8 +105,13 @@ class Language extends Base
         }
 
         if ($this->hasAdminLang) {
-            // Administrator modules have their language files in the language folder of the module, like site modules
-            $targetDir = $this->type == "mod" ? "language" : null;
+            // Administrator modules have their language files in the language folder of the module, like site modules.
+            // Packages keep them in language/administrator, inside the folder of the package language files.
+            $targetDir = match ($this->type) {
+                "mod"   => "language",
+                "pkg"   => "language/administrator",
+                default => null,
+            };
             $map       = $this->copyLanguage("administrator/language", $dest, $targetDir);
             $this->addFiles('backendLanguage', $map);
         }

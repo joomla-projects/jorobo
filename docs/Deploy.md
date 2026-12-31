@@ -66,7 +66,7 @@ All ZIPs from `dist/zips/` are combined with:
 
 - `administrator/manifests/packages/pkg_<extension>.xml` (package manifest)
 - `administrator/manifests/packages/<extension>/script.php` (optional install script)
-- package language files matching `pkg_<extension>*.ini` from `administrator/manifests/packages/pkg_<extension>/language/<tag>/`
+- package language files matching `pkg_<extension>*.ini` from `administrator/manifests/packages/pkg_<extension>/language/<tag>/` (site) and `.../language/administrator/<tag>/` (administrator)
 
 The result is written to `dist/pkg-<extension>-<version>.zip`.
 
@@ -85,7 +85,7 @@ src/administrator/manifests/packages/
    └─ script.php   (optional)
 ```
 
-Keep the package language files in `src/language/<tag>/pkg_<extension>.sys.ini`. Files under `src/administrator/language/` are currently not added to the package ZIP.
+Package language files can be kept in `src/language/<tag>/` and `src/administrator/language/<tag>/` (`pkg_<extension>.sys.ini`). The `##LANGUAGE_FILES##` placeholder inside `<languages folder="language">` of the package manifest lists both; administrator files are listed with `client="administrator"` and are put into `language/administrator/<tag>/` in the package ZIP.
 
 The `<files>` list in the package manifest is not generated. It has to list every extension ZIP from step 1 by hand.
 

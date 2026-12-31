@@ -51,7 +51,7 @@ class Package extends Base
 
         // Build language files for the package
         if (is_dir($this->getSourceFolder() . '/language') || is_dir($this->getSourceFolder() . '/administrator/language')) {
-            $language = $this->buildLanguage("pkg_" . $this->getExtensionName())
+            $language = $this->buildLanguage("pkg_" . $this->getExtensionName(), $this->params)
                 ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
                 ->run();
         }
@@ -106,13 +106,39 @@ class Package extends Base
                 ->run();
         }
 
-        // Language files
-        $f = $this->generateLanguageFileList($this->getFiles('frontendLanguage'));
+        // Language files (site and administrator)
+        $f = implode("\n", array_filter([
+            $this->generateLanguageFileList($this->getFiles('frontendLanguage')),
+            $this->generateAdminLanguageFileList($this->getFiles('backendLanguage')),
+        ]));
 
         $this->taskReplaceInFile($xmlFile)
             ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
             ->from('##LANGUAGE_FILES##')
             ->to($f)
             ->run();
+    }
+
+    /**
+     * Generate the list of administrator language files. They are built into language/administrator/<tag>/,
+     * relative to the <languages folder="language"> of the package, and installed for the administrator client.
+     *
+     * @param   array  $files  Language files
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function generateAdminLanguageFileList($files)
+    {
+        $text = [];
+
+        foreach ($files as $f) {
+            foreach ($f as $tag => $value) {
+                $text[] = '<language tag="' . $tag . '" client="administrator">administrator/' . $tag . "/" . $value . "</language>";
+            }
+        }
+
+        return implode("\n", $text);
     }
 }
