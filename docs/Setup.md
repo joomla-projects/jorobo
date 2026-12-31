@@ -72,12 +72,16 @@ All JoRobo tasks read their settings from `jorobo.ini` in the repository root. A
 | `version` | Release version (e.g. `5.0.0`) |
 | `source` | Source folder relative to the repository root (default: `src`) |
 | `target` | Space-separated list of deploy targets to run after a build (e.g. `zip`, `package release`) |
+| `type` | Extension type written to `changelog.xml`: `component` (default), `module`, `plugin`, `template`, `library`, `package` or `file` |
+| `exclude` | Comma-separated list (without spaces) of file and folder names to leave out of the build. Matched against the entries directly inside each extension folder. |
 
 ```ini
 extension = weblinks
 version   = 5.0.0
 source    = src
 target    = package
+type      = component
+exclude   =
 ```
 
 ### `[github]` section
