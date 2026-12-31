@@ -96,9 +96,10 @@ class Changelog extends JTask
         $base  = escapeshellarg($this->params['base']);
         $range = $sinceTag !== null ? escapeshellarg("{$sinceTag}..HEAD") : '';
 
-        // Merges first (PR-level entries), then individual commits
-        exec("git -C {$base} log {$range} --pretty=format:%s --merges 2>" . $this->getNullDevice(), $merges);
-        exec("git -C {$base} log {$range} --pretty=format:%s --no-merges 2>" . $this->getNullDevice(), $commits);
+        // Merges first (PR-level entries), then individual commits. Only the first-parent history of the current
+        // branch is used: the commits of a merged branch are already represented by its merge.
+        exec("git -C {$base} log {$range} --first-parent --pretty=format:%s --merges 2>" . $this->getNullDevice(), $merges);
+        exec("git -C {$base} log {$range} --first-parent --pretty=format:%s --no-merges 2>" . $this->getNullDevice(), $commits);
 
         $entries = [];
 
