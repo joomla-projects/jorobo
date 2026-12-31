@@ -11,6 +11,7 @@ namespace Joomla\Jorobo\Tests\Tasks;
 
 use Joomla\Jorobo\Tasks\AssetJSON;
 use Joomla\Jorobo\Tasks\JTask;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Robo\Traits\TestTasksTrait;
 use Symfony\Component\Filesystem\Filesystem;
@@ -69,13 +70,13 @@ class AssetJSONTest extends TestCase
         mkdir($this->mediaDir($extension), 0777, true);
     }
 
-    private function createJsFile(string $extension, string $filename): void
+    private function createJsFile(string $extension, string $filename, string $content = '/* js */'): void
     {
         $dir = $this->mediaDir($extension) . '/js';
         if (!is_dir($dir)) {
             mkdir($dir, 0777, true);
         }
-        file_put_contents($dir . '/' . $filename, '/* js */');
+        file_put_contents($dir . '/' . $filename, $content);
     }
 
     private function createCssFile(string $extension, string $filename): void
@@ -149,14 +150,50 @@ class AssetJSONTest extends TestCase
         $this->assertSame('com_test.app', $assets[0]->name);
     }
 
-    public function testJsEntryHasModuleAttribute(): void
+    #[DataProvider('moduleScriptProvider')]
+    public function testModuleScriptHasModuleAttribute(string $content): void
     {
-        $this->createJsFile('com_test', 'app.js');
+        $this->createJsFile('com_test', 'app.js', $content);
         $this->newTask()->run();
 
         $entry = $this->readAssetJson('com_test')->assets[0];
         $this->assertSame('module', $entry->attributes->type);
         $this->assertIsArray($entry->dependencies);
+    }
+
+    public static function moduleScriptProvider(): array
+    {
+        return [
+            'import'          => ["import { a } from './a.js';\na();"],
+            'default import'  => ["/* header */\nimport a from './a.js';"],
+            'export'          => ["const a = 1;\nexport default a;"],
+            'export list'     => ["const a = 1;\n\nexport { a };"],
+            'import.meta'     => ["console.log(import.meta.url);\n"],
+            'minified module' => ['import{a as b}from"./a.js";const c=b();export{c as d};'],
+        ];
+    }
+
+    #[DataProvider('classicScriptProvider')]
+    public function testClassicScriptHasNoModuleAttribute(string $content): void
+    {
+        $this->createJsFile('com_test', 'app.js', $content);
+        $this->newTask()->run();
+
+        $entry = $this->readAssetJson('com_test')->assets[0];
+        $this->assertObjectNotHasProperty('attributes', $entry);
+        $this->assertIsArray($entry->dependencies);
+    }
+
+    public static function classicScriptProvider(): array
+    {
+        return [
+            'comment only'   => ['/* js */'],
+            'iife'           => ["(function () {\n    var important = 1;\n})();"],
+            'jquery plugin'  => ["jQuery(function ($) {\n    $('.x').hide();\n});"],
+            'dynamic import' => ["document.addEventListener('DOMContentLoaded', () => import('./a.js'));"],
+            'commonjs'       => ["exports.a = 1;\nmodule.exports = {};"],
+            'comment text'   => ["/**\n * Exports the data. Import it in the form.\n */\nvar a = 1;"],
+        ];
     }
 
     // ── CSS entries ───────────────────────────────────────────────────────────
