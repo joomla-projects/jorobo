@@ -166,8 +166,9 @@ target   = /public_html/downloads
 | `password` | FTP password |
 | `ssl` | `true`, `1`, `on` or `yes` to use FTPS (explicit TLS via `ftp_ssl_connect`) |
 | `target` | Remote directory to upload into; it must already exist |
+| `filename` | Optional. Name of the file on the server. `##EXTENSION##` (the `extension` setting) and `##VERSION##` are replaced. It may contain a path relative to `target`, whose folders must already exist. An existing file is overwritten. |
 
-If `package` appears anywhere in the `target` list, `pkg-<extension>-<version>.zip` is uploaded; otherwise `<extension>-<version>.zip`. The file keeps its name on the server. After logging in, the connection switches to passive mode (`PASV`).
+If `package` appears anywhere in the `target` list, `pkg-<extension>-<version>.zip` is uploaded; otherwise `<extension>-<version>.zip`. Without `filename`, the file keeps its name on the server; `filename = latest.zip`, for example, gives a download URL that doesn't change between versions. After logging in, the connection switches to passive mode (`PASV`).
 
 The upload fails with an error if the connection, the login, changing to the `target` directory or the upload itself fails.
 
