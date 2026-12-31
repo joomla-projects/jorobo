@@ -1,0 +1,31 @@
+# Normalise line endings to LF
+* text=auto eol=lf
+
+# Binary files
+*.gif binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+
+# Keep development files out of `git archive` and composer dist downloads
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.gitlab-ci.yml export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/RoboFile.php export-ignore
+/build export-ignore
+/dist export-ignore
+/docs export-ignore
+/jorobo.dist.ini export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
+/releases export-ignore
+/ruleset.xml export-ignore
+/tests export-ignore

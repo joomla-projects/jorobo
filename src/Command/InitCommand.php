@@ -64,7 +64,7 @@ class InitCommand extends Command
         }
 
         // Do we initialise with all features?
-        $all = $io->ask('Do you want to initialise with all options? (JoRobo, gitignore, codestyle, phpstan, tests)', 'yes');
+        $all = $io->ask('Do you want to initialise with all options? (JoRobo, gitignore, gitattributes, codestyle, phpstan, tests)', 'yes');
 
         if (!is_dir(JPATH_ROOT . '/src')) {
             $io->writeln('Creating /src folder');
@@ -84,9 +84,10 @@ class InitCommand extends Command
             exec('cd ' . JPATH_ROOT . ' && composer require --dev squizlabs/php_codesniffer friendsofphp/php-cs-fixer');
         }
 
-        if ($all == 'yes' || $io->ask('Want to add gitignore file?', 'yes') === 'yes') {
-            $io->writeln('Setting up gitignore');
+        if ($all == 'yes' || $io->ask('Want to add gitignore and gitattributes files?', 'yes') === 'yes') {
+            $io->writeln('Setting up gitignore and gitattributes');
             $this->copy(JOROBO_ROOT . '/assets/init/.gitignore', JPATH_ROOT . '/.gitignore');
+            $this->copy(JOROBO_ROOT . '/assets/init/gitattributes.dist', JPATH_ROOT . '/.gitattributes');
         }
 
         if ($all == 'yes' || $io->ask('Want to add phpstan static code analysis?', 'yes') === 'yes') {
