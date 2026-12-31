@@ -236,6 +236,18 @@ class AssetJSONTest extends TestCase
         $this->assertCount(1, $this->readAssetJson('com_test')->assets);
     }
 
+    public function testRunSkipsTemplateMediaFolder(): void
+    {
+        $this->createJsFile('templates/site/mytemplate', 'template.js');
+        $this->createJsFile('com_test', 'app.js');
+
+        $this->assertTrue($this->newTask()->run()->wasSuccessful());
+
+        $this->assertFileDoesNotExist($this->mediaDir('templates') . '/joomla.asset.json');
+        $this->assertFileDoesNotExist($this->mediaDir('templates/site/mytemplate') . '/joomla.asset.json');
+        $this->assertFileExists($this->mediaDir('com_test') . '/joomla.asset.json');
+    }
+
     // ── multiple media folders ────────────────────────────────────────────────
 
     public function testRunProcessesMultipleMediaFolders(): void
