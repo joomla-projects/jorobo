@@ -69,8 +69,19 @@ class FtpUpload extends Base
             $this->filepath = $this->params['base'] . "/dist/" . $this->filename;
         }
 
+        $ftp = $this->getJConfig()->ftp ?? null;
+
+        if (!\is_object($ftp)) {
+            return Result::error($this, 'The [ftp] section is missing in jorobo.ini');
+        }
+
+        foreach (['host', 'user', 'target'] as $setting) {
+            if (!isset($ftp->$setting) || (string) $ftp->$setting === '') {
+                return Result::error($this, 'The setting "' . $setting . '" is missing in the [ftp] section of jorobo.ini');
+            }
+        }
+
         try {
-            $ftp  = $this->getJConfig()->ftp;
             $port = !empty($ftp->port) ? (int) $ftp->port : 21;
 
             // parse_ini_file() turns "true" into "1" and "false" into ""
@@ -84,7 +95,7 @@ class FtpUpload extends Base
                 return Result::error($this, 'Could not connect to ' . $ftp->host . ':' . $port);
             }
 
-            if (!ftp_login($con, $ftp->user, $ftp->password)) {
+            if (!ftp_login($con, $ftp->user, (string) ($ftp->password ?? ''))) {
                 return Result::error($this, 'Failed logging in');
             }
 
