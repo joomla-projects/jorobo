@@ -42,20 +42,6 @@ trait Tasks
     }
 
     /**
-     * The generate task
-     *
-     * @param   array  $params  Opt params
-     *
-     * @return  CollectionBuilder
-     *
-     * @since   1.0
-     */
-    protected function taskGenerate($params = [])
-    {
-        return $this->task(Generate::class, $params);
-    }
-
-    /**
      * The CopyrightHeader task
      *
      * @param   array  $params  Opt params

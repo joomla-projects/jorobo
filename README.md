@@ -13,7 +13,6 @@ Tools and Tasks based on [Robo.li](https://robo.li) for Joomla Extension Develop
 ## Function overview:
 
   * `vendor/bin/robo build` - Builds your extension into an installable Joomla! package or zip file including replacements
-  * `vendor/bin/robo generate` - Generate extension skeletons
   * `vendor/bin/robo map` - Map (Symlink) your extension into a running Joomla! installation
   * `vendor/bin/robo headers` - Adds / updates the copyright headers in the source directory (set them in the jorobo.ini)
   * `vendor/bin/robo bump` - Exchanges the string `__DEPLOY_VERSION__` in each file in the source directory with the version number set in the jorobo.ini.
@@ -23,7 +22,6 @@ You can find the documentation [here](docs/index.md). The following topics are c
 * [Setup Process](docs/Setup.md)
 * [Build Process](docs/Build.md)
 * [Deploy Process](docs/Deploy.md)
-* [Generate Process](docs/Generate.md)
 * [Additional Tools](docs/Misc.md)
 
 ## Copyright
