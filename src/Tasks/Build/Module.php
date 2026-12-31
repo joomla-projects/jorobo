@@ -89,9 +89,10 @@ class Module extends Base
         $mediaFiles = $media->getResultFiles();
         $this->addFiles('media', $mediaFiles);
 
-        if (count($mediaFiles) > 0) {
-            $checksumFiles[] = 'media/' . $this->modName;
-        }
+        // The media are built into the module folder, but installed to media/<module>
+        $installPaths = [
+            $this->relativePath . '/' . $this->modName . '/media/' . $this->modName => 'media/' . $this->modName,
+        ];
 
         // Build language files for the module
         $this->buildLanguage($this->modName, $this->params)
@@ -105,7 +106,7 @@ class Module extends Base
         $this->createInstaller($files);
 
         // Generate CHECKSUM file
-        $this->generateChecksum($checksumFiles, $this->target);
+        $this->generateChecksum($checksumFiles, $this->target, $installPaths);
 
         $this->printTaskSuccess('Finished building module: ' . $this->modName);
 

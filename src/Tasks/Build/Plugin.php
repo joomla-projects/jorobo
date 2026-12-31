@@ -72,16 +72,18 @@ class Plugin extends Base
         $checksumFiles = ['plugins/' . $this->plgType . '/' . $this->plgName];
 
         // Build media (relative path)
-        $media = $this->buildMedia("media/plg_" . $this->plgType . "_" . $this->plgName, 'plg_' . $this->plgType . "_" . $this->plgName);
+        $media = $this->buildMedia("media/plg_" . $this->plgType . "_" . $this->plgName, 'plg_' . $this->plgType . "_" . $this->plgName, $this->params);
         $media->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
             ->run();
 
         $mediaFiles = $media->getResultFiles();
         $this->addFiles('media', $mediaFiles);
 
-        if (count($mediaFiles) > 0) {
-            $checksumFiles[] = 'media/plg_' . $this->plgType . '_' . $this->plgName;
-        }
+        // The media are built into the plugin folder, but installed to media/plg_<type>_<name>
+        $installPaths = [
+            'plugins/' . $this->plgType . '/' . $this->plgName . '/media/plg_' . $this->plgType . '_' . $this->plgName
+                => 'media/plg_' . $this->plgType . '_' . $this->plgName,
+        ];
 
         // Build language files
         if (is_dir($this->getSourceFolder() . '/administrator/language')) {
@@ -97,7 +99,7 @@ class Plugin extends Base
         $this->createInstaller($files);
 
         // Generate CHECKSUM file
-        $this->generateChecksum($checksumFiles, $this->target);
+        $this->generateChecksum($checksumFiles, $this->target, $installPaths);
 
         $this->printTaskSuccess('Finished building plugin: ' . $this->plgName . " (" . $this->plgType . ")");
 

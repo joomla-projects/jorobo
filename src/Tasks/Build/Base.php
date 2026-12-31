@@ -438,12 +438,14 @@ abstract class Base extends JTask
     /**
      * Create sha256 CHECKSUM file for files of an extension
      *
-     * @param $folders string[] Array of relative folders to generate the checksums for
-     * @param $target  string   Relative path to store the CHECKSUM file at
+     * @param $folders      string[] Array of relative folders to generate the checksums for
+     * @param $target       string   Relative path to store the CHECKSUM file at
+     * @param $installPaths string[] Relative folders in the build (keys) whose files are installed to another
+     *                               folder (values), e.g. the media folder inside a module folder
      *
      * @return bool
      */
-    public function generateChecksum($folders, $target)
+    public function generateChecksum($folders, $target, $installPaths = [])
     {
         $checksums   = [];
         $readFolders = function ($folder, $root) use (&$readFolders) {
@@ -468,6 +470,14 @@ abstract class Base extends JTask
 
         $output = [];
         foreach ($checksums as $path => $checksum) {
+            foreach ($installPaths as $buildPath => $installPath) {
+                if (str_starts_with($path, $buildPath . '/')) {
+                    $path = $installPath . substr($path, strlen($buildPath));
+
+                    break;
+                }
+            }
+
             $output[] = $checksum . '  ' . $path;
         }
 
