@@ -40,8 +40,10 @@ class CopyrightHeaderTest extends TestCase
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private function writeIni(string $exclude = ''): void
+    private function writeIni(string $exclude = '', ?string $defaultExclude = null): void
     {
+        $defaultExcludeLine = $defaultExclude === null ? '' : 'default_exclude = "' . $defaultExclude . '"';
+
         file_put_contents($this->tmpDir . '/jorobo.ini', <<<INI
             extension = testextension
             version = 1.0.0
@@ -50,6 +52,7 @@ class CopyrightHeaderTest extends TestCase
             [header]
             files = php,js
             exclude = "{$exclude}"
+            {$defaultExcludeLine}
             text = "
             /**
              * @copyright ##YEAR##
@@ -257,6 +260,52 @@ class CopyrightHeaderTest extends TestCase
         $this->newTask()->run();
 
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
+    }
+
+    public function testRunSkipsVendorNodeModulesAndMinifiedFilesByDefault(): void
+    {
+        $original = implode(PHP_EOL, ['<?php', 'class Vendored {}']);
+        $minified = '/*! lib */!function(){return 1}();';
+
+        $this->writeSourceFile('vendor/lib.php', $original);
+        $this->writeSourceFile('media/js/node_modules/pkg/index.js', $minified);
+        $this->writeSourceFile('media/js/app.min.js', $minified);
+        $this->writeSourceFile('own.php', $original);
+
+        $this->newTask()->run();
+
+        $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
+        $this->assertSame($minified, $this->readSourceFile('media/js/node_modules/pkg/index.js'));
+        $this->assertSame($minified, $this->readSourceFile('media/js/app.min.js'));
+        $this->assertStringContainsString('@copyright', $this->readSourceFile('own.php'));
+    }
+
+    public function testRunDefaultExcludesCanBeOverridden(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni('', 'generated');
+
+        $original = implode(PHP_EOL, ['<?php', 'class Foo {}']);
+
+        $this->writeSourceFile('vendor/lib.php', $original);
+        $this->writeSourceFile('generated/foo.php', $original);
+
+        $this->newTask()->run();
+
+        $this->assertStringContainsString('@copyright', $this->readSourceFile('vendor/lib.php'));
+        $this->assertSame($original, $this->readSourceFile('generated/foo.php'));
+    }
+
+    public function testRunDefaultExcludesCanBeDisabled(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni('', '');
+
+        $this->writeSourceFile('vendor/lib.php', implode(PHP_EOL, ['<?php', 'class Foo {}']));
+
+        $this->newTask()->run();
+
+        $this->assertStringContainsString('@copyright', $this->readSourceFile('vendor/lib.php'));
     }
 
     public function testRunReplacesYearPlaceholderInAddedHeader(): void

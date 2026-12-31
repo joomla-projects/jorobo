@@ -42,8 +42,10 @@ class BumpVersionTest extends TestCase
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private function writeIni(string $exclude = ''): void
+    private function writeIni(string $exclude = '', ?string $defaultExclude = null): void
     {
+        $defaultExcludeLine = $defaultExclude === null ? '' : 'default_exclude = "' . $defaultExclude . '"';
+
         file_put_contents($this->tmpDir . '/jorobo.ini', <<<INI
             extension = testextension
             version = 2.0.0
@@ -52,6 +54,7 @@ class BumpVersionTest extends TestCase
             [header]
             files = php,xml
             exclude = "{$exclude}"
+            {$defaultExcludeLine}
             text = "/* header */"
             INI);
     }
@@ -232,6 +235,39 @@ class BumpVersionTest extends TestCase
         $this->newTask()->run();
 
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
+    }
+
+    public function testRunSkipsVendorNodeModulesAndMinifiedFilesByDefault(): void
+    {
+        $original = '<?php' . PHP_EOL . 'const V = \'__DEPLOY_VERSION__\';';
+
+        $this->writeSourceFile('vendor/lib.php', $original);
+        $this->writeSourceFile('admin/node_modules/pkg/index.php', $original);
+        $this->writeSourceFile('lib.min.php', $original);
+        $this->writeSourceFile('own.php', $original);
+
+        $this->newTask()->run();
+
+        $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
+        $this->assertSame($original, $this->readSourceFile('admin/node_modules/pkg/index.php'));
+        $this->assertSame($original, $this->readSourceFile('lib.min.php'));
+        $this->assertStringContainsString('2.0.0', $this->readSourceFile('own.php'));
+    }
+
+    public function testRunDefaultExcludesCanBeOverridden(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni('', 'generated');
+
+        $original = '<?php' . PHP_EOL . 'const V = \'__DEPLOY_VERSION__\';';
+
+        $this->writeSourceFile('vendor/lib.php', $original);
+        $this->writeSourceFile('generated/foo.php', $original);
+
+        $this->newTask()->run();
+
+        $this->assertStringContainsString('2.0.0', $this->readSourceFile('vendor/lib.php'));
+        $this->assertSame($original, $this->readSourceFile('generated/foo.php'));
     }
 
     public function testRunReturnsChangedFileCountInMessage(): void

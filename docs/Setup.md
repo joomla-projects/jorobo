@@ -126,6 +126,16 @@ text    = "
 "
 ```
 
+The `headers` and `bump` commands always skip third-party and minified files: every file below a `vendor` or
+`node_modules` folder and every `*.min.*` file. To change this list, set `default_exclude` to your own
+comma-separated glob patterns, each matched against every folder name and the file name; leave it empty to
+check all files:
+
+```ini
+[header]
+default_exclude = "vendor, node_modules, *.min.*, dist"
+```
+
 ---
 
 ## Available commands
