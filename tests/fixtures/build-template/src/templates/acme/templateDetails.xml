@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="template" client="site" method="upgrade">
+	<name>acme</name>
+	<creationDate>##DATE##</creationDate>
+	<copyright>(C) ##YEAR## Acme</copyright>
+	<version>##VERSION##</version>
+	<files>
+		##TEMPLATE_FILES##
+	</files>
+	<media destination="templates/site/acme" folder="media">
+		##MEDIA_FILES##
+	</media>
+	<languages folder="language">
+		##LANGUAGE_FILES##
+	</languages>
+</extension>
