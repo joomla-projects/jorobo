@@ -27,12 +27,27 @@ class DistIniTest extends TestCase
         ];
     }
 
-    #[DataProvider('distIniProvider')]
-    public function testContainsAllTopLevelKeys(string $file): void
+    /**
+     * The CI workflow replaces the repository's jorobo.dist.ini with the one of the weblinks checkout,
+     * so a missing file is skipped instead of failing.
+     */
+    private function readIni(string $file): array
     {
+        if (!is_file($file)) {
+            $this->markTestSkipped($file . " does not exist");
+        }
+
         $config = parse_ini_file($file, true);
 
         $this->assertIsArray($config);
+
+        return $config;
+    }
+
+    #[DataProvider('distIniProvider')]
+    public function testContainsAllTopLevelKeys(string $file): void
+    {
+        $config = $this->readIni($file);
 
         // Read by JTask, Build, Build\Base (exclude) and Changelog (type)
         foreach (['extension', 'version', 'source', 'target', 'type', 'exclude'] as $key) {
@@ -44,7 +59,7 @@ class DistIniTest extends TestCase
     #[DataProvider('distIniProvider')]
     public function testTypeIsAJoomlaExtensionType(string $file): void
     {
-        $config = parse_ini_file($file, true);
+        $config = $this->readIni($file);
 
         $this->assertContains(
             $config['type'],
