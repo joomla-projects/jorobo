@@ -41,6 +41,14 @@ class AssetJSON extends JTask
         foreach ($folders as $folder) {
             $extension = basename($folder);
 
+            // media/templates/<client>/<template> holds template media, it is not an extension. Joomla loads the
+            // joomla.asset.json of a template from the template folder, not from the media folder.
+            if ($extension === 'templates') {
+                $this->printTaskInfo('Skipping media/templates, template assets are defined in the template folder');
+
+                continue;
+            }
+
             if (file_exists($folder . '/joomla.asset.json')) {
                 $this->printTaskInfo('Updating joomla.asset.json for ' . $extension);
                 $assetFile = json_decode(file_get_contents($folder . '/joomla.asset.json'));
