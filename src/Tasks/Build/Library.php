@@ -36,7 +36,7 @@ class Library extends Base
      *
      * @param   string  $libName       Name of the library to build
      * @param   array   $params        Optional params
-     * @param   bool    $hasComponent  Has the extension a component (then we need to build different)
+     * @param   bool    $hasComponent  Has the extension a component (no longer used, the library is built the same way in both cases)
      *
      * @since   1.0
      */
@@ -71,14 +71,8 @@ class Library extends Base
 
         $this->prepareDirectory();
 
-        // Libaries are problematic.. we have libraries/name/libraries/name in the end for the build script
-        $tar = $this->target;
-
-        if (!$this->hasComponent) {
-            $tar = $this->target . "/libraries/" . $this->libName;
-        }
-
-        $files = $this->copyTarget($this->source, $tar);
+        // The library folder is the root of the library zip, so the manifest has to be in it
+        $files = $this->copyTarget($this->source, $this->target);
 
         $lib = $this->libName;
 
