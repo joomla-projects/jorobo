@@ -62,6 +62,11 @@ class CopyrightHeader extends JTask
                 continue;
             }
 
+            // Skip third-party and minified files (vendor, node_modules, *.min.* by default)
+            if ($this->isDefaultExcluded($file)) {
+                continue;
+            }
+
             // Skip directories in exclude list
             if (isset($exclude) && count($exclude)) {
                 $relative = str_replace(realpath($path), "", $file->getPath());

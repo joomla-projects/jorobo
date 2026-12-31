@@ -131,6 +131,47 @@ abstract class JTask extends \Robo\Tasks implements TaskInterface, VerbosityThre
     }
 
     /**
+     * Check if a file in the source folder matches the default excludes of the headers and bump tasks
+     *
+     * The patterns come from "default_exclude" in the [header] section of the jorobo.ini (comma-separated glob
+     * patterns, an empty value disables them) and default to "vendor, node_modules, *.min.*". Each pattern is
+     * matched against every folder name and the file name of the path relative to the source folder.
+     *
+     * @param   \SplFileInfo  $file  The file
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isDefaultExcluded(\SplFileInfo $file)
+    {
+        $config   = $this->getJConfig()->header ?? null;
+        $patterns = isset($config->default_exclude) ? (string) $config->default_exclude : 'vendor, node_modules, *.min.*';
+        $patterns = array_filter(array_map('trim', explode(',', $patterns)));
+
+        if (!$patterns) {
+            return false;
+        }
+
+        $path   = str_replace('\\', '/', $file->getPathname());
+        $source = rtrim(str_replace('\\', '/', $this->getSourceFolder()), '/') . '/';
+
+        if (str_starts_with($path, $source)) {
+            $path = substr($path, strlen($source));
+        }
+
+        foreach (explode('/', $path) as $name) {
+            foreach ($patterns as $pattern) {
+                if (fnmatch($pattern, $name)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get the operating system
      *
      * @return string
