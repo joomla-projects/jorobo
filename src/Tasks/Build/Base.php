@@ -424,7 +424,11 @@ abstract class Base extends JTask
             foreach ($f as $type => $value) {
                 $p = "";
 
-                if ($value == $module . ".php") {
+                // Joomla 3 modules are identified by their entry file, Joomla 4+ modules by the services folder
+                if (
+                    $value == $module . ".php"
+                    || $value == "services"
+                ) {
                     $p = ' module="' . $module . '"';
                 }
 
