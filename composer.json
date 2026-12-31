@@ -48,7 +48,8 @@
     "ext-simplexml": "*",
     "consolidation/robo": "^5.1.0",
     "joomla/github": "~2|~3|~4",
-    "ext-zip": "*"
+    "ext-zip": "*",
+    "ext-dom": "*"
   },
   "require-dev": {
     "squizlabs/php_codesniffer": "~3.13.0",
