@@ -259,6 +259,24 @@ class CopyrightHeaderTest extends TestCase
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
     }
 
+    public function testRunLeavesXmlFilesUntouched(): void
+    {
+        $this->resetJConfig();
+        file_put_contents($this->tmpDir . '/jorobo.ini', str_replace('files = php,js', 'files = php,js,xml', file_get_contents($this->tmpDir . '/jorobo.ini')));
+
+        $original = implode(PHP_EOL, [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<extension type="plugin" group="system" method="upgrade">',
+            '    <version>1.0.0</version>',
+            '</extension>',
+        ]);
+        $this->writeSourceFile('manifest.xml', $original);
+
+        $this->assertTrue($this->newTask()->run()->wasSuccessful());
+
+        $this->assertSame($original, $this->readSourceFile('manifest.xml'));
+    }
+
     public function testRunReplacesYearPlaceholderInAddedHeader(): void
     {
         $this->writeSourceFile('dated.php', implode(PHP_EOL, ['<?php', 'class Dated {}']));

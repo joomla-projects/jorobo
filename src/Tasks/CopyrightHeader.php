@@ -62,6 +62,12 @@ class CopyrightHeader extends JTask
                 continue;
             }
 
+            // The header is a C-style comment, which makes XML files invalid. "xml" is in the file list for the
+            // version bump (which shares this setting), so XML files never get a header.
+            if (strtolower($file->getExtension()) === 'xml') {
+                continue;
+            }
+
             // Skip directories in exclude list
             if (isset($exclude) && count($exclude)) {
                 $relative = str_replace(realpath($path), "", $file->getPath());
