@@ -112,12 +112,10 @@ class Component extends Base
             $checksumFiles[] = "media/com_" . $this->getExtensionName();
         }
 
-        // Build language files for the component
-        if (is_dir($this->getSourceFolder() . '/administrator/language')) {
-            $language = $this->buildLanguage("com_" . $this->getExtensionName(), $this->params)
-                ->setVerbosityThreshold(self::VERBOSITY_VERBOSE);
-            $language->run();
-        }
+        // Build language files for the component (the language task checks the site and administrator folders itself)
+        $language = $this->buildLanguage("com_" . $this->getExtensionName(), $this->params)
+            ->setVerbosityThreshold(self::VERBOSITY_VERBOSE);
+        $language->run();
 
         // Update XML and script.php
         $this->createInstaller();
