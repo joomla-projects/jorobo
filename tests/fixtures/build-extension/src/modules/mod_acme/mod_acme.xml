@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="module" client="site" method="upgrade">
+	<name>mod_acme</name>
+	<version>##VERSION##</version>
+	<files>
+		##MODULE_FILES##
+	</files>
+	<languages folder="language">
+		##LANGUAGE_FILES##
+	</languages>
+	<media folder="media/mod_acme" destination="mod_acme">
+		##MEDIA_FILES##
+	</media>
+</extension>
