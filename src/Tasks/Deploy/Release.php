@@ -41,6 +41,14 @@ class Release extends Base
 
         $this->printTaskInfo('Creating package ' . $this->getJConfig()->extension . " " . $this->getJConfig()->version);
 
+        $assets = $this->getAssetFiles();
+
+        foreach ($assets as $asset) {
+            if (!is_file($asset)) {
+                return Result::error($this, 'Release asset ' . $asset . ' not found');
+            }
+        }
+
         $latest_release = $this->getLatestReleases();
         $pulls          = $this->getAllRepoPulls();
 
@@ -234,7 +242,62 @@ class Release extends Base
     }
 
     /**
-     * Upload build Zip- or Packagefile to GitHub
+     * Get the path of the archive the build target created
+     *
+     * @param   ?string  $type  "zip" or "package", null to use the package if it's in the target list
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getArchivePath($type = null)
+    {
+        $type ??= in_array('package', explode(' ', $this->getJConfig()->target)) ? 'package' : 'zip';
+        $zipfile = $this->getExtensionName() . '-' . $this->getJConfig()->version . '.zip';
+
+        if ($type === 'package') {
+            $zipfile = 'pkg-' . $zipfile;
+        }
+
+        return $this->params['base'] . '/dist/' . $zipfile;
+    }
+
+    /**
+     * Get the files to upload to the release
+     *
+     * The assets setting is a space separated list. "zip" and "package" stand for the archives of these
+     * targets, everything else is a path relative to the project root, in which ##VERSION## is replaced.
+     * Without the setting, the archive of the build is uploaded.
+     *
+     * @return  string[]
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getAssetFiles()
+    {
+        $assets = array_filter(explode(' ', trim((string) ($this->getJConfig()->github->assets ?? ''))));
+
+        if (empty($assets)) {
+            return [$this->getArchivePath()];
+        }
+
+        $files = [];
+
+        foreach ($assets as $asset) {
+            if ($asset === 'zip' || $asset === 'package') {
+                $files[] = $this->getArchivePath($asset);
+
+                continue;
+            }
+
+            $files[] = $this->params['base'] . '/' . str_replace('##VERSION##', $this->getJConfig()->version, $asset);
+        }
+
+        return array_values(array_unique($files));
+    }
+
+    /**
+     * Upload the release assets (by default the build Zip- or Packagefile) to GitHub
      *
      * @param   string  $version      The release version
      * @param   string  $githubToken  The github access token
@@ -246,18 +309,31 @@ class Release extends Base
      */
     protected function uploadToGithub($version, $githubToken, $upload_url)
     {
-        $deploy  = explode(' ', $this->getJConfig()->target);
-        $zipfile = $this->getExtensionName() . '-' . $this->getJConfig()->version . '.zip';
-
-        if (in_array('package', $deploy)) {
-            $zipfile = 'pkg-' . $zipfile;
+        foreach ($this->getAssetFiles() as $zipfilepath) {
+            $this->uploadAssetToGithub($version, $githubToken, $upload_url, $zipfilepath);
         }
+    }
 
-        $zipfilepath = $this->params['base'] . '/dist/' . $zipfile;
+    /**
+     * Upload one file to the GitHub release
+     *
+     * @param   string  $version      The release version
+     * @param   string  $githubToken  The github access token
+     * @param   string  $upload_url   The upload URL
+     * @param   string  $zipfilepath  The file to upload
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function uploadAssetToGithub($version, $githubToken, $upload_url, $zipfilepath)
+    {
+        $zipfile     = basename($zipfilepath);
+        $contentType = strtolower(pathinfo($zipfile, PATHINFO_EXTENSION)) === 'zip' ? 'application/zip' : 'application/octet-stream';
 
         $filesize = filesize($zipfilepath);
 
-        $this->printTaskInfo('Uploading the Extension package to the Github release: ' . $version);
+        $this->printTaskInfo('Uploading ' . $zipfile . ' to the Github release: ' . $version);
 
         // GitHub no longer accepts the token as query parameter, it has to be sent in the Authorization header
         $uploadUrl = str_replace("{?name,label}", "?name=" . rawurlencode($zipfile), $upload_url);
@@ -269,7 +345,7 @@ class Release extends Base
         // All headers have to be set at once, a second CURLOPT_HTTPHEADER call replaces the first one
         curl_setopt($request, CURLOPT_HTTPHEADER, [
             'Authorization: token ' . $githubToken,
-            'Content-Type: application/zip',
+            'Content-Type: ' . $contentType,
             'Content-Length: ' . $filesize,
         ]);
         curl_setopt($request, CURLOPT_POSTFIELDS, file_get_contents($zipfilepath));

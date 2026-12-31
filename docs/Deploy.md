@@ -119,7 +119,9 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 3. **Commits and pushes** `CHANGELOG.md` to the configured `branch` on `remote`.
 4. **Creates and pushes a git tag** named after the version.
 5. **Creates a GitHub pre-release** named `<extension> <version>`, with the list of changes as the release body.
-6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`.
+6. **Uploads the archive** to the release: `pkg-<extension>-<version>.zip` if `package` is in `target`, otherwise `<extension>-<version>.zip`. Set `assets` to upload other or several files.
+
+Before step 2, the task checks that every file to upload exists. If one is missing, it stops with an error before anything is committed or pushed.
 
 #### `changelog_source` values
 
@@ -127,6 +129,26 @@ The token is sent in the `Authorization` header and SSL certificates are verifie
 |---|---|
 | `commits` (default) | First line of each commit message |
 | `pr` | Titles of merged pull requests; closed but unmerged pull requests are skipped |
+
+#### Several release assets
+
+`assets` is a space-separated list of the files to upload, in this order. Each file is uploaded under its own file name.
+
+| Entry | File |
+|---|---|
+| `zip` | `dist/<extension>-<version>.zip`, created by the `zip` target |
+| `package` | `dist/pkg-<extension>-<version>.zip`, created by the `package` target |
+| anything else | A path relative to the project root; `##VERSION##` is replaced. Paths with spaces aren't supported. |
+
+```ini
+target = zip package release
+
+[github]
+; upload the single ZIP, the package and a checksum file
+assets = "zip package dist/checksums-##VERSION##.txt"
+```
+
+Without `assets`, only the archive from step 6 is uploaded. The targets that create the archives must run before `release`.
 
 ```ini
 target = zip release
