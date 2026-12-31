@@ -26,6 +26,17 @@ vendor/bin/jorobo init
 
 `vendor/bin/jorobo init` copies a default `RoboFile.php` and a `jorobo.dist.ini` into the repository root. Edit `jorobo.dist.ini` (or copy it to `jorobo.ini`) to configure your extension name, version, and deploy targets.
 
+At the end, `init` adds composer scripts to `composer.json` for the tools that are configured in the project:
+
+| Script | Added when | Runs |
+|--------|-----------|------|
+| `composer test` | `phpunit.xml.dist` (or `phpunit.xml`) exists | `phpunit` |
+| `composer lint` | `.php-cs-fixer.dist.php` and/or `ruleset.xml` exists | `php-cs-fixer fix --dry-run --diff` and `phpcs --standard=ruleset.xml src` |
+| `composer lint:fix` | `.php-cs-fixer.dist.php` exists | `php-cs-fixer fix` |
+| `composer stan` | `phpstan.neon` exists | `phpstan analyse` |
+
+Scripts that already exist in `composer.json` are not changed.
+
 ---
 
 ## Folder structure

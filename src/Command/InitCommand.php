@@ -103,7 +103,75 @@ class InitCommand extends Command
             exec('cd ' . JPATH_ROOT . ' && composer require --dev phpunit/phpunit');
         }
 
+        $this->addComposerScripts();
+
         return Command::SUCCESS;
+    }
+
+    /**
+     * Add composer scripts for the tools configured in the project
+     *
+     * Scripts are only added for tools whose configuration file exists. Existing scripts are never overwritten.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function addComposerScripts(): void
+    {
+        $file     = JPATH_ROOT . '/composer.json';
+        $composer = json_decode((string) file_get_contents($file));
+
+        if (!$composer instanceof \stdClass) {
+            $this->io->warning('Could not read ' . $file . ', no composer scripts were added.');
+
+            return;
+        }
+
+        $scripts = [];
+        $lint    = [];
+
+        if (is_file(JPATH_ROOT . '/phpunit.xml.dist') || is_file(JPATH_ROOT . '/phpunit.xml')) {
+            $scripts['test'] = 'phpunit';
+        }
+
+        if (is_file(JPATH_ROOT . '/.php-cs-fixer.dist.php')) {
+            $lint[]              = 'php-cs-fixer fix --dry-run --diff';
+            $scripts['lint:fix'] = 'php-cs-fixer fix';
+        }
+
+        if (is_file(JPATH_ROOT . '/ruleset.xml')) {
+            $lint[] = 'phpcs --standard=ruleset.xml src';
+        }
+
+        if ($lint) {
+            $scripts['lint'] = \count($lint) === 1 ? $lint[0] : $lint;
+        }
+
+        if (is_file(JPATH_ROOT . '/phpstan.neon')) {
+            $scripts['stan'] = 'phpstan analyse';
+        }
+
+        if (!isset($composer->scripts) || !$composer->scripts instanceof \stdClass) {
+            $composer->scripts = new \stdClass();
+        }
+
+        $added = [];
+
+        foreach ($scripts as $name => $command) {
+            if (!isset($composer->scripts->$name)) {
+                $composer->scripts->$name = $command;
+                $added[]                  = $name;
+            }
+        }
+
+        if (!$added) {
+            return;
+        }
+
+        $this->io->writeln('Adding composer scripts: ' . implode(', ', $added));
+
+        file_put_contents($file, json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
     }
 
     /**
