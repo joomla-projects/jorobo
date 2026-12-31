@@ -56,6 +56,7 @@ class InitCommand extends Command
         $io->title('JoRobo Init');
         $io->info('Initialising folder for a Joomla extension');
         $this->io = $io;
+        $success  = true;
 
         if (is_dir(JPATH_ROOT) && !is_file(JPATH_ROOT . '/composer.json')) {
             $io->error('The script is run from an unknown place and can\'t reliably find the root path of the repository. The discovered path was ' . JPATH_ROOT);
@@ -81,7 +82,7 @@ class InitCommand extends Command
             $this->copy(JOROBO_ROOT . '/assets/init/.php-cs-fixer.dist.php', JPATH_ROOT . '/.php-cs-fixer.dist.php');
             $this->copy(JOROBO_ROOT . '/assets/init/ruleset.xml', JPATH_ROOT . '/ruleset.xml');
 
-            exec('cd ' . JPATH_ROOT . ' && composer require --dev squizlabs/php_codesniffer friendsofphp/php-cs-fixer');
+            $success = $this->composerRequire(['squizlabs/php_codesniffer', 'friendsofphp/php-cs-fixer']) && $success;
         }
 
         if ($all == 'yes' || $io->ask('Want to add gitignore file?', 'yes') === 'yes') {
@@ -93,17 +94,49 @@ class InitCommand extends Command
             $io->writeln('Setting up phpstan');
             $this->copy(JOROBO_ROOT . '/assets/init/phpstan.neon', JPATH_ROOT . '/phpstan.neon');
 
-            exec('cd ' . JPATH_ROOT . ' && composer require --dev phpstan/phpstan phpstan/phpstan-deprecation-rules');
+            $success = $this->composerRequire(['phpstan/phpstan', 'phpstan/phpstan-deprecation-rules']) && $success;
         }
 
         if ($all == 'yes' || $io->ask('Want to add phpunit tests?', 'yes') === 'yes') {
             $io->writeln('Setting up phpunit');
             $this->copy(JOROBO_ROOT . '/assets/init/phpunit.xml.dist', JPATH_ROOT . '/phpunit.xml.dist');
 
-            exec('cd ' . JPATH_ROOT . ' && composer require --dev phpunit/phpunit');
+            $success = $this->composerRequire(['phpunit/phpunit']) && $success;
         }
 
-        return Command::SUCCESS;
+        return $success ? Command::SUCCESS : Command::FAILURE;
+    }
+
+    /**
+     * Add development dependencies to the project with Composer
+     *
+     * @param   string[]  $packages  The packages to require
+     *
+     * @return  boolean  True if Composer succeeded
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function composerRequire(array $packages): bool
+    {
+        // "cd /d" also switches the drive on Windows
+        $command = 'cd ' . ('\\' === \DIRECTORY_SEPARATOR ? '/d ' : '') . escapeshellarg(JPATH_ROOT)
+            . ' && composer require --dev ' . implode(' ', array_map('escapeshellarg', $packages)) . ' 2>&1';
+
+        $output     = [];
+        $resultCode = 0;
+        exec($command, $output, $resultCode);
+
+        if ($resultCode !== 0) {
+            $this->io->writeln($output);
+            $this->io->error(
+                'Composer failed with exit code ' . $resultCode . '. Run "composer require --dev '
+                . implode(' ', $packages) . '" in ' . JPATH_ROOT . ' yourself.'
+            );
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
