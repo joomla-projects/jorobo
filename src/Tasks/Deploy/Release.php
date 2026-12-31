@@ -82,9 +82,7 @@ class Release extends Base
 
         $this->printTaskInfo(print_r($repository, true));
 
-        $this->uploadToGithub($version, $this->getJConfig()->github->token, $response->upload_url);
-
-        return Result::success($this);
+        return $this->uploadToGithub($version, $this->getJConfig()->github->token, $response->upload_url);
     }
 
     /**
@@ -240,7 +238,7 @@ class Release extends Base
      * @param   string  $githubToken  The github access token
      * @param   string  $upload_url   The upload URL
      *
-     * @return  void
+     * @return  Result
      *
      * @since   1.0
      */
@@ -255,6 +253,10 @@ class Release extends Base
 
         $zipfilepath = $this->params['base'] . '/dist/' . $zipfile;
 
+        if (!is_file($zipfilepath)) {
+            return Result::error($this, 'The release package ' . $zipfilepath . ' does not exist');
+        }
+
         $filesize = filesize($zipfilepath);
 
         $this->printTaskInfo('Uploading the Extension package to the Github release: ' . $version);
@@ -264,6 +266,7 @@ class Release extends Base
         $request   = curl_init($uploadUrl);
 
         curl_setopt($request, CURLOPT_POST, true);
+        curl_setopt($request, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($request, CURLOPT_VERBOSE, true);
 
         // All headers have to be set at once, a second CURLOPT_HTTPHEADER call replaces the first one
@@ -275,9 +278,25 @@ class Release extends Base
         curl_setopt($request, CURLOPT_POSTFIELDS, file_get_contents($zipfilepath));
 
         $result = curl_exec($request);
+        $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+        $error  = curl_error($request);
 
         curl_close($request);
 
-        $this->printTaskInfo(print_r($result, true));
+        if ($result === false) {
+            return Result::error($this, 'Uploading ' . $zipfile . ' to GitHub failed: ' . $error);
+        }
+
+        // GitHub answers a successful upload with 201 Created
+        if ($status !== 201) {
+            $response = json_decode($result);
+            $message  = $response->message ?? $result;
+
+            return Result::error($this, 'GitHub rejected the upload of ' . $zipfile . ' (HTTP ' . $status . '): ' . $message);
+        }
+
+        $this->printTaskInfo('Uploaded ' . $zipfile . ' to the GitHub release ' . $version);
+
+        return Result::success($this);
     }
 }
