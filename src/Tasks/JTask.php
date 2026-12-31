@@ -185,13 +185,16 @@ abstract class JTask extends \Robo\Tasks implements TaskInterface, VerbosityThre
     /**
      * Set the extension name
      *
+     * The name is kept as it is, because it is used to build paths to the source folders, which are case-sensitive on
+     * most file systems.
+     *
      * @return  void
      *
      * @since   1.0
      */
     public function setExtensionName($name)
     {
-        $this->extension = strtolower($name);
+        $this->extension = $name;
     }
 
     /**
