@@ -26,6 +26,15 @@ vendor/bin/jorobo init
 
 `vendor/bin/jorobo init` copies a default `RoboFile.php` and a `jorobo.dist.ini` into the repository root. Edit `jorobo.dist.ini` (or copy it to `jorobo.ini`) to configure your extension name, version, and deploy targets.
 
+`init` asks which optional features to set up: `codestyle` (php-cs-fixer and PHP_CodeSniffer), `gitignore`, `phpstan` and `tests` (phpunit). To run it without questions, for example in a script or CI, pass `--no-interaction` (`-n`). It then sets up all features except the ones you leave out with `--skip` (repeatable or comma-separated):
+
+```bash
+vendor/bin/jorobo init -n                          # everything
+vendor/bin/jorobo init -n --skip=phpstan,tests     # JoRobo, codestyle and .gitignore only
+```
+
+`--skip` also works interactively; skipped features are not asked for. An unknown feature name stops `init` with an error before anything is written.
+
 ---
 
 ## Folder structure
