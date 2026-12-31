@@ -438,7 +438,16 @@ class Package extends Base
                 // Package file
                 $zip = new \ZipArchive();
 
-                $zip->open($this->params['base'] . '/dist/zips/' . $entry . '.zip', \ZipArchive::CREATE);
+                $zipName = $entry;
+
+                // A site module with the same name already got <name>.zip, don't add the admin module to it
+                if ($path !== $this->current . '/modules' && is_dir($this->current . '/modules/' . $entry)) {
+                    $zipName = $entry . '_administrator';
+
+                    $this->printTaskInfo('A site module ' . $entry . ' exists as well, the administrator module is packaged as ' . $zipName . '.zip');
+                }
+
+                $zip->open($this->params['base'] . '/dist/zips/' . $zipName . '.zip', \ZipArchive::CREATE);
 
                 $this->printTaskInfo("Module " . $p);
 

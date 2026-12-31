@@ -55,7 +55,7 @@ A Joomla [package extension](https://docs.joomla.org/Package) bundles several ex
 |---|---|---|
 | Component (`com_*`) | `com_<name>.zip` | `administrator/components/com_<name>/`, `components/com_<name>/`, `api/components/com_<name>/`, `media/com_<name>/`, the manifest `<name>.xml` from the build root and the optional `script.php` from the administrator folder. Language files are taken from `src/administrator/language/<tag>/` (`com_<name>.ini`, `com_<name>.sys.ini`) and `src/language/<tag>/` (`com_<name>.ini`). |
 | Site module (`mod_*`) | `mod_<name>.zip` | `modules/mod_<name>/` |
-| Administrator module (`mod_*`) | `mod_<name>.zip` | `administrator/modules/mod_<name>/` |
+| Administrator module (`mod_*`) | `mod_<name>.zip`, or `mod_<name>_administrator.zip` if a site module with the same name exists | `administrator/modules/mod_<name>/` |
 | Plugin | `plg_<type>_<name>.zip` | `plugins/<type>/<name>/` |
 | Library | `lib_<name>.zip` | `libraries/<name>/` (the `lib_` prefix is only added if the folder name doesn't already start with `lib`) |
 | Template | `tpl_<name>.zip` | `templates/<name>/` |
