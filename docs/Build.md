@@ -134,6 +134,30 @@ The sub-tasks generate installer manifest files by replacing placeholder tokens 
 | `##FILES##` | Files copied into a plugin directory |
 | `##LANGUAGE_FILES##` | Language files for a module or plugin |
 | `##MEDIA_FILES##` | Files copied into the `media/` subtree |
+| `##UPDATESERVERS##` | `<updateservers>` block from the `[manifest]` section (see below) |
+| `##CHANGELOGURL##` | `<changelogurl>` element from the `[manifest]` section |
+| `##DLID##` | `<dlid prefix="…" suffix="…"/>` element from the `[manifest]` section |
+| `##BLOCK_CHILD_UNINSTALL##` | `<blockChildUninstall>true</blockChildUninstall>` for packages, from the `[manifest]` section |
+
+#### Manifest elements from `jorobo.ini`
+
+The last four placeholders work in every manifest (component, module, plugin, template, library, file and
+package) and are filled from the optional `[manifest]` section. A placeholder whose setting is empty is removed.
+
+```ini
+[manifest]
+; <updateservers><server type="extension" name="My Extension">…</server></updateservers>
+updateserver      = https://example.org/updates/foo.xml
+updateserver_name = "My Extension"   ; default: the extension name
+updateserver_type = extension        ; default: extension (or: collection)
+; <changelogurl>…</changelogurl>
+changelogurl      = https://example.org/updates/foo-changelog.xml
+; <dlid prefix="dlid=" suffix=""/> (written if dlid_prefix is set)
+dlid_prefix       = "dlid="
+dlid_suffix       =
+; <blockChildUninstall>true</blockChildUninstall> (packages only)
+block_child_uninstall = true
+```
 
 ---
 

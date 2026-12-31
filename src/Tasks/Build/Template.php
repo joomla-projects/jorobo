@@ -124,6 +124,7 @@ class Template extends Base
 
         // Version & Date Replace
         $this->replaceInFile($xmlFile);
+        $this->replaceManifestElements($xmlFile);
 
         // Files and folders
         $f = $this->generateFileList($files);

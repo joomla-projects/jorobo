@@ -512,4 +512,76 @@ abstract class Base extends JTask
             ->to([$this->getDate(), date('Y'), $this->getJConfig()->version])
             ->run();
     }
+
+    /**
+     * Replace the manifest element placeholders with the values of the [manifest] section in the jorobo.ini
+     *
+     * ##UPDATESERVERS##, ##CHANGELOGURL##, ##DLID## and ##BLOCK_CHILD_UNINSTALL## become the complete elements,
+     * or nothing if the corresponding setting is empty.
+     *
+     * @param   string  $file  Path to the manifest
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function replaceManifestElements($file)
+    {
+        if (!file_exists($file)) {
+            return;
+        }
+
+        $elements = $this->getManifestElements();
+
+        $this->taskReplaceInFile($file)
+            ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
+            ->from(array_keys($elements))
+            ->to(array_values($elements))
+            ->run();
+    }
+
+    /**
+     * Get the manifest elements configured in the [manifest] section of the jorobo.ini, keyed by placeholder
+     *
+     * @return  string[]
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getManifestElements()
+    {
+        $config = (array) ($this->getJConfig()->manifest ?? []);
+        $value  = function ($key) use ($config) {
+            return htmlspecialchars(trim((string) ($config[$key] ?? '')), ENT_QUOTES | ENT_XML1);
+        };
+
+        $elements = [
+            '##UPDATESERVERS##'         => '',
+            '##CHANGELOGURL##'          => '',
+            '##DLID##'                  => '',
+            '##BLOCK_CHILD_UNINSTALL##' => '',
+        ];
+
+        if ($value('updateserver') !== '') {
+            $type = $value('updateserver_type') ?: 'extension';
+            $name = $value('updateserver_name') ?: htmlspecialchars($this->getJConfig()->extension, ENT_QUOTES | ENT_XML1);
+
+            // No whitespace between the server tags, Joomla doesn't accept it
+            $elements['##UPDATESERVERS##'] = '<updateservers><server type="' . $type . '" name="' . $name . '">'
+                . $value('updateserver') . '</server></updateservers>';
+        }
+
+        if ($value('changelogurl') !== '') {
+            $elements['##CHANGELOGURL##'] = '<changelogurl>' . $value('changelogurl') . '</changelogurl>';
+        }
+
+        if ($value('dlid_prefix') !== '') {
+            $elements['##DLID##'] = '<dlid prefix="' . $value('dlid_prefix') . '" suffix="' . $value('dlid_suffix') . '"/>';
+        }
+
+        if (filter_var($config['block_child_uninstall'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $elements['##BLOCK_CHILD_UNINSTALL##'] = '<blockChildUninstall>true</blockChildUninstall>';
+        }
+
+        return $elements;
+    }
 }

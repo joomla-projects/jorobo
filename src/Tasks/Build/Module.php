@@ -144,6 +144,7 @@ class Module extends Base
 
         // Version & Date Replace
         $this->replaceInFile($xmlFile);
+        $this->replaceManifestElements($xmlFile);
 
         // Files and folders
         $f = $this->generateModuleFileList($files, $this->modName);
