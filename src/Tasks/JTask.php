@@ -117,13 +117,15 @@ abstract class JTask extends \Robo\Tasks implements TaskInterface, VerbosityThre
      */
     public function checkFolders()
     {
-        $dirHandle = opendir($this->getSourceFolder());
+        $dirHandle = @opendir($this->getSourceFolder());
 
         if ($dirHandle === false) {
             $this->printTaskError('Can not open ' . $this->getSourceFolder() . ' for parsing');
 
             return false;
         }
+
+        closedir($dirHandle);
 
         return true;
     }
