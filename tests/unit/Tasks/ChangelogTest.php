@@ -263,7 +263,31 @@ class ChangelogTest extends TestCase
         );
 
         $this->assertContains('Merge branch feature-branch', $notes);
-        $this->assertContains('feat: branch feature', $notes);
+    }
+
+    public function testCommitsOfMergedBranchesAreNotListedTwice(): void
+    {
+        $dir = escapeshellarg($this->tmpDir);
+
+        exec("git -C {$dir} commit --allow-empty -m \"initial\"");
+        exec("git -C {$dir} checkout -b feature-branch -q");
+        exec("git -C {$dir} commit --allow-empty -m \"feat: branch feature\"");
+        exec("git -C {$dir} checkout - -q");
+        exec("git -C {$dir} commit --allow-empty -m \"fix: direct fix\"");
+        exec("git -C {$dir} merge feature-branch --no-ff -m \"Merge branch feature-branch\"");
+        exec("git -C {$dir} commit --allow-empty -m \"fix: after merge\"");
+
+        $this->newChangelog()->run();
+
+        $notes = array_map(
+            fn($i) => (string) $i->note,
+            iterator_to_array($this->loadXml()->changelog[0]->item, false)
+        );
+
+        $this->assertSame(
+            ['Merge branch feature-branch', 'fix: after merge', 'fix: direct fix', 'initial'],
+            $notes
+        );
     }
 
     // ── run() – updates existing changelog ───────────────────────────────────
