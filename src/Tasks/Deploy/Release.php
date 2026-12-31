@@ -264,7 +264,6 @@ class Release extends Base
         $request   = curl_init($uploadUrl);
 
         curl_setopt($request, CURLOPT_POST, true);
-        curl_setopt($request, CURLOPT_VERBOSE, true);
 
         // All headers have to be set at once, a second CURLOPT_HTTPHEADER call replaces the first one
         curl_setopt($request, CURLOPT_HTTPHEADER, [
