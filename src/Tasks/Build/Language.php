@@ -131,11 +131,11 @@ class Language extends Base
     private function analyze()
     {
         // Check for all languages here
-        if (empty(glob($this->adminLangPath . "/*/*" . $this->ext . "*.ini"))) {
+        if (empty(glob($this->adminLangPath . "/*/*" . $this->ext . ".*ini"))) {
             $this->hasAdminLang = false;
         }
 
-        if (empty(glob($this->frontLangPath . "/*/*" . $this->ext . "*.ini"))) {
+        if (empty(glob($this->frontLangPath . "/*/*" . $this->ext . ".*ini"))) {
             $this->hasFrontLang = false;
         }
 
@@ -226,12 +226,6 @@ class Language extends Base
             if (substr($entry, 0, 1) != '.') {
                 // Language folders
                 if (!is_file($p)) {
-                    // Make folder at destination
-                    $this->taskFilesystemStack()
-                        ->setVerbosityThreshold(self::VERBOSITY_VERY_VERBOSE)
-                        ->mkdir($target . "/" . $targetDir . "/" . $entry)
-                        ->run();
-
                     $fileHdl = opendir($p);
 
                     while ($file = readdir($fileHdl)) {
@@ -239,7 +233,8 @@ class Language extends Base
                         if (substr($file, 0, 1) !== '.' && strpos($file, $this->ext . ".") !== false) {
                             $files[] = [$entry => $file];
 
-                            // Copy file
+                            // Copy file, this creates the language folder at the destination only if it has files
+                            // of this extension
                             $this->taskFilesystemStack()
                                 ->setVerbosityThreshold(self::VERBOSITY_VERY_VERBOSE)
                                 ->copy($p . "/" . $file, $target . "/" . $targetDir . "/" . $entry . "/" . $file)
