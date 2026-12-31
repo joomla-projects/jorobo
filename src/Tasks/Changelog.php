@@ -3,7 +3,7 @@
 /**
  * @package    JoRobo
  *
- * @copyright  Copyright (C) 2005 - 2023 Open Source Matters, Inc. All rights reserved.
+ * @copyright  Copyright (C) 2005 - 2026 Open Source Matters, Inc. All rights reserved.
  * @license    GNU General Public License version 2 or later; see LICENSE.txt
  */
 
@@ -65,9 +65,21 @@ class Changelog extends JTask
     private function getLatestTag(): ?string
     {
         $base = escapeshellarg($this->params['base']);
-        exec("git -C {$base} describe --tags --abbrev=0 2>/dev/null", $out, $code);
+        exec("git -C {$base} describe --tags --abbrev=0 2>" . $this->getNullDevice(), $out, $code);
 
         return ($code === 0 && !empty($out)) ? trim($out[0]) : null;
+    }
+
+    /**
+     * Returns the null device of the shell used by exec() (cmd.exe on Windows)
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getNullDevice(): string
+    {
+        return PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
     }
 
     /**
@@ -85,8 +97,8 @@ class Changelog extends JTask
         $range = $sinceTag !== null ? escapeshellarg("{$sinceTag}..HEAD") : '';
 
         // Merges first (PR-level entries), then individual commits
-        exec("git -C {$base} log {$range} --pretty=format:%s --merges 2>/dev/null", $merges);
-        exec("git -C {$base} log {$range} --pretty=format:%s --no-merges 2>/dev/null", $commits);
+        exec("git -C {$base} log {$range} --pretty=format:%s --merges 2>" . $this->getNullDevice(), $merges);
+        exec("git -C {$base} log {$range} --pretty=format:%s --no-merges 2>" . $this->getNullDevice(), $commits);
 
         $entries = [];
 
