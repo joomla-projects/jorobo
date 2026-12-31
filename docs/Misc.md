@@ -1,6 +1,6 @@
 ## Additional Tools
 ### Map into Joomla installation
-With the command `vendor/bin/robo map <target>` you can map the extension folders into an existing Joomla installation. Each main extension folder is mapped individually with a symlink. Please note that for this to work in Windows, the command has to be run in an elevated command prompt.
+With the command `vendor/bin/robo map <target>` you can map the extension folders into an existing Joomla installation. Each main extension folder is mapped individually with a symlink. The manifests in `administrator/manifests/<type>/` (the package manifest `pkg_<name>.xml` and the package's script folder, and the manifests of file extensions and libraries) are linked one by one into the same place in the installation, so the folders keep the manifests of other extensions. A component's manifest lives in its administrator folder and is available through the component link. Please note that for this to work in Windows, the command has to be run in an elevated command prompt.
 
 ### Add Copyright header
 The command `vendor/bin/robo headers` removes the file docblock from each php file in the source folder and adds in the header which has been set up in the `jorobo.ini`.
