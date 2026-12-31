@@ -234,6 +234,37 @@ class BumpVersionTest extends TestCase
         $this->assertSame($original, $this->readSourceFile('vendor/lib.php'));
     }
 
+    public function testRunExcludeMatchesWholeFolderNamesOnly(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni('lib, admin/vendor');
+
+        $token = '<?php' . PHP_EOL . 'const V = \'__DEPLOY_VERSION__\';';
+        $this->writeSourceFile('lib/a.php', $token);
+        $this->writeSourceFile('libraries/b.php', $token);
+        $this->writeSourceFile('admin/vendor/c.php', $token);
+        $this->writeSourceFile('site/vendor/d.php', $token);
+
+        $this->newTask()->run();
+
+        $this->assertSame($token, $this->readSourceFile('lib/a.php'));
+        $this->assertStringContainsString('2.0.0', $this->readSourceFile('libraries/b.php'));
+        $this->assertSame($token, $this->readSourceFile('admin/vendor/c.php'));
+        $this->assertStringContainsString('2.0.0', $this->readSourceFile('site/vendor/d.php'));
+    }
+
+    public function testRunExcludeIgnoresThePathOutsideTheSourceFolder(): void
+    {
+        $this->resetJConfig();
+        $this->writeIni(basename($this->tmpDir));
+
+        $this->writeSourceFile('a.php', '<?php' . PHP_EOL . 'const V = \'__DEPLOY_VERSION__\';');
+
+        $this->newTask()->run();
+
+        $this->assertStringContainsString('2.0.0', $this->readSourceFile('a.php'));
+    }
+
     public function testRunReturnsChangedFileCountInMessage(): void
     {
         $this->writeSourceFile('a.php', '<?php' . PHP_EOL . '// __DEPLOY_VERSION__');

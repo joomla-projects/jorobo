@@ -167,6 +167,36 @@ abstract class JTask extends \Robo\Tasks implements TaskInterface, VerbosityThre
     }
 
     /**
+     * Checks whether a directory is in the exclude list (header.exclude)
+     *
+     * Each entry is matched against whole folder names of the path relative to the source folder. "vendor" excludes
+     * "vendor" and "media/vendor", "admin/vendor" excludes only that path, and neither matches "vendors" or a part
+     * of the path outside the source folder.
+     *
+     * @param   string    $directory  The directory, starting with the source folder as returned by getSourceFolder()
+     * @param   string[]  $exclude    The exclude list
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function isExcludedDirectory(string $directory, array $exclude): bool
+    {
+        $relative = str_replace('\\', '/', substr($directory, strlen($this->getSourceFolder())));
+        $relative = '/' . trim($relative, '/') . '/';
+
+        foreach ($exclude as $e) {
+            $e = trim(str_replace('\\', '/', $e), '/');
+
+            if ($e !== '' && stripos($relative, '/' . $e . '/') !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get the extension name
      *
      * @return  string

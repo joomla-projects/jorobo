@@ -63,16 +63,9 @@ class CopyrightHeader extends JTask
             }
 
             // Skip directories in exclude list
-            if (isset($exclude) && count($exclude)) {
-                $relative = str_replace(realpath($path), "", $file->getPath());
-
-                // It is possible to have multiple exclude directories
-                foreach ($exclude as $e) {
-                    if (stripos($relative, $e) !== false) {
-                        $this->printTaskInfo("Excluding " . $filename);
-                        continue 2;
-                    }
-                }
+            if (isset($exclude) && $this->isExcludedDirectory($file->getPath(), $exclude)) {
+                $this->printTaskInfo("Excluding " . $filename);
+                continue;
             }
 
             // Remove previous / any doctype headers at the beginning of the file
