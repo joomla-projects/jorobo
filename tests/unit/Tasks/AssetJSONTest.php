@@ -236,6 +236,43 @@ class AssetJSONTest extends TestCase
         $this->assertCount(1, $this->readAssetJson('com_test')->assets);
     }
 
+    public function testRunLeavesInvalidAssetJsonUntouchedAndFails(): void
+    {
+        $invalid = '{ "name": "com_test", "assets": [ }';
+        $this->createJsFile('com_test', 'app.js');
+        file_put_contents($this->mediaDir('com_test') . '/joomla.asset.json', $invalid);
+        $this->createJsFile('com_other', 'other.js');
+
+        $result = $this->newTask()->run();
+
+        $this->assertFalse($result->wasSuccessful());
+        $this->assertSame($invalid, file_get_contents($this->mediaDir('com_test') . '/joomla.asset.json'));
+        $this->assertSame('com_other.other', $this->readAssetJson('com_other')->assets[0]->name);
+    }
+
+    public function testRunLeavesAssetJsonWithoutObjectUntouchedAndFails(): void
+    {
+        $this->createJsFile('com_test', 'app.js');
+        file_put_contents($this->mediaDir('com_test') . '/joomla.asset.json', 'null');
+
+        $result = $this->newTask()->run();
+
+        $this->assertFalse($result->wasSuccessful());
+        $this->assertSame('null', file_get_contents($this->mediaDir('com_test') . '/joomla.asset.json'));
+    }
+
+    public function testRunAddsAssetsListWhenMissing(): void
+    {
+        $this->createJsFile('com_test', 'app.js');
+        file_put_contents($this->mediaDir('com_test') . '/joomla.asset.json', '{"name": "com_test"}');
+
+        $this->assertTrue($this->newTask()->run()->wasSuccessful());
+
+        $assetFile = $this->readAssetJson('com_test');
+        $this->assertSame('com_test', $assetFile->name);
+        $this->assertSame('com_test.app', $assetFile->assets[0]->name);
+    }
+
     // ── multiple media folders ────────────────────────────────────────────────
 
     public function testRunProcessesMultipleMediaFolders(): void

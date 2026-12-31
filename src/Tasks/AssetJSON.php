@@ -37,6 +37,7 @@ class AssetJSON extends JTask
         $this->printTaskInfo("Generating joomla.asset.json for webasset manager");
 
         $folders = glob($this->getSourceFolder() . '/media/*', GLOB_ONLYDIR);
+        $invalid = [];
 
         foreach ($folders as $folder) {
             $extension = basename($folder);
@@ -44,6 +45,20 @@ class AssetJSON extends JTask
             if (file_exists($folder . '/joomla.asset.json')) {
                 $this->printTaskInfo('Updating joomla.asset.json for ' . $extension);
                 $assetFile = json_decode(file_get_contents($folder . '/joomla.asset.json'));
+
+                if ($assetFile instanceof \stdClass && !isset($assetFile->assets)) {
+                    $assetFile->assets = [];
+                }
+
+                // Don't overwrite a file that can't be read, the user has to fix it first
+                if (!$assetFile instanceof \stdClass || !is_array($assetFile->assets)) {
+                    $this->printTaskError(
+                        'Skipping ' . $folder . '/joomla.asset.json: not valid JSON or no list of assets'
+                    );
+                    $invalid[] = $folder . '/joomla.asset.json';
+
+                    continue;
+                }
             } else {
                 $this->printTaskInfo('Generating joomla.asset.json for ' . $extension);
 
@@ -99,6 +114,10 @@ class AssetJSON extends JTask
             }
 
             file_put_contents($folder . '/joomla.asset.json', json_encode($assetFile, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+        }
+
+        if ($invalid) {
+            return Result::error($this, 'Invalid joomla.asset.json files were not updated: ' . implode(', ', $invalid));
         }
 
         $this->printTaskSuccess('Finished!!');
