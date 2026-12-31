@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade">
+	<name>pkg_acme</name>
+	<packagename>acme</packagename>
+	<creationDate>##DATE##</creationDate>
+	<copyright>(C) ##YEAR## Acme</copyright>
+	<version>##VERSION##</version>
+	<scriptfile>script.php</scriptfile>
+	<files>
+		<file type="component" id="com_acme">com_acme.zip</file>
+	</files>
+	<languages>
+		##LANGUAGE_FILES##
+	</languages>
+</extension>
