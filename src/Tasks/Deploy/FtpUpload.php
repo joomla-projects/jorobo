@@ -75,29 +75,31 @@ class FtpUpload extends Base
 
             // parse_ini_file() turns "true" into "1" and "false" into ""
             if (filter_var($ftp->ssl ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                $con = ftp_ssl_connect($ftp->host, $port);
+                $con = $this->ftp('ssl_connect', $ftp->host, $port);
             } else {
-                $con = ftp_connect($ftp->host, $port);
+                $con = $this->ftp('connect', $ftp->host, $port);
             }
 
             if ($con === false) {
                 return Result::error($this, 'Could not connect to ' . $ftp->host . ':' . $port);
             }
 
-            if (!ftp_login($con, $ftp->user, $ftp->password)) {
+            if (!$this->ftp('login', $con, $ftp->user, $ftp->password)) {
                 return Result::error($this, 'Failed logging in');
             }
 
             // Set passive ftp (only possible after login)
-            ftp_pasv($con, true);
+            $this->ftp('pasv', $con, true);
 
-            if (!ftp_chdir($con, $ftp->target)) {
+            if (!$this->ftp('chdir', $con, $ftp->target)) {
                 return Result::error($this, 'Could not change to directory ' . $ftp->target);
             }
 
-            $this->printTaskInfo('Uploading ' . $this->filepath);
+            $remoteName = $this->getRemoteFilename();
 
-            if (!ftp_put($con, $this->filename, $this->filepath, FTP_BINARY)) {
+            $this->printTaskInfo('Uploading ' . $this->filepath . ' as ' . $remoteName);
+
+            if (!$this->ftp('put', $con, $remoteName, $this->filepath, FTP_BINARY)) {
                 return Result::error($this, 'Failed uploading package');
             }
 
@@ -107,5 +109,45 @@ class FtpUpload extends Base
         }
 
         return Result::success($this);
+    }
+
+    /**
+     * Get the name of the uploaded file on the server
+     *
+     * The filename setting may contain a path relative to the target directory; ##EXTENSION## and
+     * ##VERSION## are replaced. Without the setting, the file keeps its local name.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function getRemoteFilename()
+    {
+        $filename = trim((string) ($this->getJConfig()->ftp->filename ?? ''));
+
+        if ($filename === '') {
+            return $this->filename;
+        }
+
+        return str_replace(
+            ['##EXTENSION##', '##VERSION##'],
+            [$this->getJConfig()->extension, $this->getJConfig()->version],
+            $filename
+        );
+    }
+
+    /**
+     * Call an FTP function of PHP
+     *
+     * @param   string  $function  The name of the function without the "ftp_" prefix
+     * @param   mixed   ...$args   The arguments
+     *
+     * @return  mixed  The return value of the function
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function ftp($function, ...$args)
+    {
+        return ('ftp_' . $function)(...$args);
     }
 }
