@@ -90,6 +90,21 @@ class MapTest extends TestCase
         return file_exists($path) || is_link($path);
     }
 
+    /**
+     * Skips the test if symlinks can't be created, which on Windows requires
+     * an elevated shell or Developer Mode.
+     */
+    private function requireSymlinks(): void
+    {
+        $link = dirname($this->tmpDir) . '/symlink-probe';
+
+        if (!@symlink($this->tmpDir, $link)) {
+            $this->markTestSkipped('Creating symlinks is not permitted in this environment');
+        }
+
+        unlink($link);
+    }
+
     // ── error handling ────────────────────────────────────────────────────────
 
     public function testRunReturnsErrorWhenSourceFolderDoesNotExist(): void
@@ -115,6 +130,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksFrontendComponent(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('components/com_test');
 
         $this->newTask()->run();
@@ -124,6 +141,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksAdminComponent(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('administrator/components/com_test');
 
         $this->newTask()->run();
@@ -144,6 +163,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksFrontendModule(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('modules/mod_test');
 
         $this->newTask()->run();
@@ -153,6 +174,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksAdminModule(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('administrator/modules/mod_test');
 
         $this->newTask()->run();
@@ -164,6 +187,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksPlugin(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('plugins/system/plg_test');
 
         $this->newTask()->run();
@@ -175,6 +200,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksMediaDirectory(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('media/com_test');
 
         $this->newTask()->run();
@@ -186,6 +213,8 @@ class MapTest extends TestCase
 
     public function testRunSymlinksLibrary(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('libraries/mylib');
 
         $this->newTask()->run();
@@ -197,6 +226,8 @@ class MapTest extends TestCase
 
     public function testRunOverwritesExistingSymlink(): void
     {
+        $this->requireSymlinks();
+
         $this->mkSourceDir('modules/mod_test');
         // Create a stale target first
         mkdir($this->joomlaDir . '/modules/mod_test', 0777, true);
