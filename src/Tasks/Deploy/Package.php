@@ -585,9 +585,12 @@ class Package extends Base
             );
         }
 
-        // If the package has language files, add those
+        // If the package has language files, add those (site in language/<tag>, administrator in language/administrator/<tag>)
         $pkg_languages_path = $pkg_path . "/language";
-        $languages          = glob($pkg_languages_path . "/*/*pkg_" . $this->getExtensionName() . "*.ini");
+        $languages          = array_merge(
+            glob($pkg_languages_path . "/*/*pkg_" . $this->getExtensionName() . "*.ini") ?: [],
+            glob($pkg_languages_path . "/administrator/*/*pkg_" . $this->getExtensionName() . "*.ini") ?: []
+        );
 
         // Add all package language files
         foreach ($languages as $lang_path) {
