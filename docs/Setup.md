@@ -26,6 +26,8 @@ vendor/bin/jorobo init
 
 `vendor/bin/jorobo init` copies a default `RoboFile.php` and a `jorobo.dist.ini` into the repository root. Edit `jorobo.dist.ini` (or copy it to `jorobo.ini`) to configure your extension name, version, and deploy targets.
 
+Among the optional features, `init` can add a `.gitignore` and a `.gitattributes`. The `.gitattributes` normalises text files to LF line endings, marks common binary formats as binary and sets `export-ignore` on the development files (`tests/`, `docs/`, `build/`, `dist/`, `releases/`, `.github/`, `RoboFile.php`, `jorobo.dist.ini` and the codestyle, phpstan and phpunit configs). `git archive` and Composer dist downloads then only contain the extension itself. Existing `.gitignore` and `.gitattributes` files are kept.
+
 ---
 
 ## Folder structure
