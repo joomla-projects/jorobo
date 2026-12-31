@@ -50,11 +50,16 @@ class Build extends JTask
 
         // Create symlink to current folder
         if ($this->isWindows()) {
-            if (is_dir($this->params['base'] . "\dist\current")) {
+            // is_dir() doesn't see a junction whose target is gone, but readlink() still reads it
+            if (is_dir($this->params['base'] . "\dist\current") || @readlink($this->params['base'] . "\dist\current") !== false) {
                 rmdir($this->params['base'] . "\dist\current");
             }
-            $this->taskExec('mklink /J "' . $this->params['base'] . '\dist\current" "' . $this->getWindowsPath($this->getBuildFolder()) . '"')
+            $result = $this->taskExec('mklink /J "' . $this->params['base'] . '\dist\current" "' . $this->getWindowsPath($this->getBuildFolder()) . '"')
                 ->run();
+
+            if (!$result->wasSuccessful()) {
+                return Result::error($this, 'Could not create the dist/current junction');
+            }
         } else {
             if (is_dir($this->params['base'] . "/dist/current")) {
                 unlink($this->params['base'] . "/dist/current");
