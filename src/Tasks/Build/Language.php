@@ -75,6 +75,8 @@ class Language extends Base
      */
     public function run()
     {
+        $this->analyze();
+
         if (!$this->hasAdminLang && !$this->hasFrontLang) {
             // No Language files
             return Result::success($this);
@@ -90,7 +92,7 @@ class Language extends Base
         if ($this->type == "mod") {
             $dest .= "/" . $this->relativePath . "/" . $this->ext;
         } elseif ($this->type == "plg") {
-            $a    = explode("_", $this->ext);
+            $a    = explode("_", $this->ext, 3);
             $dest .= "/plugins/" . $a[1] . "/" . $a[2];
         } elseif ($this->type == "pkg") {
             $dest .= "/administrator/manifests/packages/" . $this->ext;
@@ -99,12 +101,13 @@ class Language extends Base
             $ex   = str_replace("lib_", "", $this->ext);
             $dest .= "/libraries/" . $ex;
         } elseif ($this->type == "tpl") {
-            $a    = explode("_", $this->ext);
-            $dest .= "/templates/" . $a[1];
+            $dest .= "/templates/" . substr($this->ext, 4);
         }
 
         if ($this->hasAdminLang) {
-            $map = $this->copyLanguage("administrator/language", $dest);
+            // Administrator modules have their language files in the language folder of the module, like site modules
+            $targetDir = $this->type == "mod" ? "language" : null;
+            $map       = $this->copyLanguage("administrator/language", $dest, $targetDir);
             $this->addFiles('backendLanguage', $map);
         }
 
@@ -134,6 +137,15 @@ class Language extends Base
 
         if (empty(glob($this->frontLangPath . "/*/*" . $this->ext . "*.ini"))) {
             $this->hasFrontLang = false;
+        }
+
+        // A module only uses the language files of its own client
+        if ($this->type == "mod") {
+            if ($this->relativePath == 'administrator/modules') {
+                $this->hasFrontLang = false;
+            } else {
+                $this->hasAdminLang = false;
+            }
         }
     }
 
@@ -170,7 +182,7 @@ class Language extends Base
         }
 
         if ($this->type == "plg") {
-            $a = explode("_", $this->ext);
+            $a = explode("_", $this->ext, 3);
 
             $this->taskFilesystemStack()
                 ->setVerbosityThreshold(self::VERBOSITY_VERY_VERBOSE)
@@ -184,15 +196,18 @@ class Language extends Base
     /**
      * Copy language files
      *
-     * @param   string  $dir     The directory (administrator/language or language or mod_xy/language etc)
-     * @param   String  $target  The target directory
+     * @param   string   $dir        The directory (administrator/language or language or mod_xy/language etc)
+     * @param   String   $target     The target directory
+     * @param   ?string  $targetDir  The directory inside the target (defaults to $dir)
      *
      * @return   array
      *
      * @since   1.0
      */
-    public function copyLanguage($dir, $target)
+    public function copyLanguage($dir, $target, $targetDir = null)
     {
+        $targetDir = $targetDir ?? $dir;
+
         // Equals administrator/language or language
         $path  = $this->getSourceFolder() . "/" . $dir;
         $files = [];
@@ -214,7 +229,7 @@ class Language extends Base
                     // Make folder at destination
                     $this->taskFilesystemStack()
                         ->setVerbosityThreshold(self::VERBOSITY_VERY_VERBOSE)
-                        ->mkdir($target . "/" . $dir . "/" . $entry)
+                        ->mkdir($target . "/" . $targetDir . "/" . $entry)
                         ->run();
 
                     $fileHdl = opendir($p);
@@ -227,7 +242,7 @@ class Language extends Base
                             // Copy file
                             $this->taskFilesystemStack()
                                 ->setVerbosityThreshold(self::VERBOSITY_VERY_VERBOSE)
-                                ->copy($p . "/" . $file, $target . "/" . $dir . "/" . $entry . "/" . $file)
+                                ->copy($p . "/" . $file, $target . "/" . $targetDir . "/" . $entry . "/" . $file)
                                 ->run();
                         }
                     }
