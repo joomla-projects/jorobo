@@ -66,13 +66,19 @@ class Zip extends Base
 
         $iterator    = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($buildFolder, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::LEAVES_ONLY
+            \RecursiveIteratorIterator::SELF_FIRST
         );
 
-        // Process the files to zip
+        // Process the files to zip, folders are added as well, so empty folders aren't lost
         foreach ($iterator as $file) {
             $path = str_replace('\\', '/', $file->getPathname());
-            $this->zip->addFile($path, substr($path, strlen($buildFolder) + 1));
+            $name = substr($path, strlen($buildFolder) + 1);
+
+            if ($file->isDir()) {
+                $this->zip->addEmptyDir($name);
+            } else {
+                $this->zip->addFile($path, $name);
+            }
         }
 
         // Close the zip archive
