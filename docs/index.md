@@ -48,6 +48,7 @@ vendor/bin/robo build
 | `vendor/bin/robo build` | Compile `src/` into an installable package under `dist/` and run configured deploy targets |
 | `vendor/bin/robo build --dev` | Same as above, but stamps the version with the current git commit hash |
 | `vendor/bin/robo map <target>` | Symlink extension folders into an existing Joomla installation at `<target>` |
+| `vendor/bin/robo unmap <target>` | Remove the links created by `map` from the Joomla installation at `<target>` |
 | `vendor/bin/robo headers` | Inject or update copyright headers in all source files |
 | `vendor/bin/robo bump` | Replace `__DEPLOY_VERSION__` placeholders with the version from `jorobo.ini` |
 | `vendor/bin/robo asset:json` | Generate or update `joomla.asset.json` files for the web-asset manager |

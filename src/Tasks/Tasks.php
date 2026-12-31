@@ -28,6 +28,20 @@ trait Tasks
     }
 
     /**
+     * Unmap Task, removes the links created by the Map task
+     *
+     * @param   String  $target  The target directory
+     *
+     * @return  CollectionBuilder
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    protected function taskUnmap($target, $params = [])
+    {
+        return $this->task(Unmap::class, $target, $params);
+    }
+
+    /**
      * The build task
      *
      * @param   array  $params  Opt params

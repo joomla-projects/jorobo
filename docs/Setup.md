@@ -142,6 +142,7 @@ vendor/bin/robo <command>
 | `bump` | Replace `__DEPLOY_VERSION__` placeholders in source files with the version from `jorobo.ini`. |
 | `headers` | Inject or update copyright headers in all `.php` and `.js` files under `src/` as configured in `jorobo.ini`. |
 | `map <target>` | Symlink (or junction on Windows) the extension source folders into an existing Joomla installation at `<target>` for live development. |
+| `unmap <target>` | Remove the links created by `map` from the Joomla installation at `<target>`. |
 | `asset-j-s-o-n` | Generate or update `joomla.asset.json` files for web-asset manager registration. |
 | `changelog` | Generate or extend `changelog.xml` from the current version history. |
 
