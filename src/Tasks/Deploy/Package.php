@@ -42,6 +42,16 @@ class Package extends Base
     private $hasLibraries = true;
 
     protected $current;
+
+    /**
+     * The errors that occurred while creating the zip files
+     *
+     * @var    string[]
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private $errors = [];
+
     /**
      * Initialize Build Task
      *
@@ -101,23 +111,72 @@ class Package extends Base
 
         $this->createPackageZip();
 
+        if ($this->errors) {
+            return Result::error($this, implode("\n", $this->errors));
+        }
+
         // Create symlink to current folder
         if ($this->isWindows()) {
             if (is_file($this->params['base'] . "\dist\pkg-" . $this->getExtensionName() . "-current.zip")) {
                 unlink($this->params['base'] . "\dist\pkg-" . $this->getExtensionName() . "-current.zip");
             }
-            $this->taskExec('mklink /H "' . $this->params['base'] . "\dist\pkg-" . $this->getExtensionName() . "-current.zip" . '" "' . $this->getWindowsPath($this->target) . '"')
+            $result = $this->taskExec('mklink /H "' . $this->params['base'] . "\dist\pkg-" . $this->getExtensionName() . "-current.zip" . '" "' . $this->getWindowsPath($this->target) . '"')
                 ->run();
         } else {
             if (is_link($this->params['base'] . "/dist/pkg-" . $this->getExtensionName() . "-current.zip")) {
                 unlink($this->params['base'] . "/dist/pkg-" . $this->getExtensionName() . "-current.zip");
             }
-            $this->taskFilesystemStack()
+            $result = $this->taskFilesystemStack()
                 ->symlink($this->target, $this->params['base'] . "/dist/pkg-" . $this->getExtensionName() . "-current.zip")
                 ->run();
         }
 
+        if (!$result->wasSuccessful()) {
+            return Result::error($this, 'Could not link pkg-' . $this->getExtensionName() . '-current.zip: ' . $result->getMessage());
+        }
+
         return Result::success($this);
+    }
+
+    /**
+     * Open a zip archive and record an error if that fails
+     *
+     * @param   \ZipArchive  $zip    The zip object
+     * @param   string       $file   The zip file
+     * @param   integer      $flags  The ZipArchive::open() flags
+     *
+     * @return  boolean
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function openZip(\ZipArchive $zip, $file, $flags = \ZipArchive::CREATE)
+    {
+        $result = $zip->open($file, $flags);
+
+        if ($result !== true) {
+            $this->errors[] = 'Could not open ' . $file . ' (ZipArchive error ' . $result . ')';
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Close (write) a zip archive and record an error if that fails
+     *
+     * @param   \ZipArchive  $zip   The zip object
+     * @param   string       $file  The zip file
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function closeZip(\ZipArchive $zip, $file)
+    {
+        if (!$zip->close()) {
+            $this->errors[] = 'Could not write ' . $file . ': ' . $zip->getStatusString();
+        }
     }
 
     /**
@@ -338,22 +397,30 @@ class Package extends Base
                     ->run();
             }
 
-            $comZip->open($this->params['base'] . '/dist/zips/' . $cname . '.zip', \ZipArchive::CREATE);
+            $zipFile  = $this->params['base'] . '/dist/zips/' . $cname . '.zip';
+            $manifest = $this->current . "/" . substr($cname, 4) . ".xml";
+
+            if (!is_file($manifest)) {
+                $this->errors[] = 'The manifest ' . $manifest . ' of ' . $cname . ' does not exist';
+
+                continue;
+            }
+
+            if (!$this->openZip($comZip, $zipFile)) {
+                continue;
+            }
 
             // Process the files to zip
             $this->addFiles($comZip, $this->params['base'] . $tmp_path);
 
-            $comZip->addFile(
-                $this->current . "/" . substr($cname, 4) . ".xml",
-                substr($cname, 4) . ".xml"
-            );
+            $comZip->addFile($manifest, substr($cname, 4) . ".xml");
 
             if (file_exists($componentScriptPath)) {
                 $comZip->addFile($componentScriptPath, "script.php");
             }
 
             // Close the zip archive
-            $comZip->close();
+            $this->closeZip($comZip, $zipFile);
         }
     }
 
@@ -390,7 +457,11 @@ class Package extends Base
                 // Package file
                 $zip = new \ZipArchive();
 
-                $zip->open($this->params['base'] . '/dist/zips/' . $lib . '.zip', \ZipArchive::CREATE);
+                $zipFile = $this->params['base'] . '/dist/zips/' . $lib . '.zip';
+
+                if (!$this->openZip($zip, $zipFile)) {
+                    continue;
+                }
 
                 $this->printTaskInfo("Library " . $p);
 
@@ -398,7 +469,7 @@ class Package extends Base
                 $this->addFiles($zip, $p);
 
                 // Close the zip archive
-                $zip->close();
+                $this->closeZip($zip, $zipFile);
             }
         }
 
@@ -438,7 +509,11 @@ class Package extends Base
                 // Package file
                 $zip = new \ZipArchive();
 
-                $zip->open($this->params['base'] . '/dist/zips/' . $entry . '.zip', \ZipArchive::CREATE);
+                $zipFile = $this->params['base'] . '/dist/zips/' . $entry . '.zip';
+
+                if (!$this->openZip($zip, $zipFile)) {
+                    continue;
+                }
 
                 $this->printTaskInfo("Module " . $p);
 
@@ -446,7 +521,7 @@ class Package extends Base
                 $this->addFiles($zip, $p);
 
                 // Close the zip archive
-                $zip->close();
+                $this->closeZip($zip, $zipFile);
             }
         }
 
@@ -497,13 +572,17 @@ class Package extends Base
                         // Package file
                         $zip = new \ZipArchive();
 
-                        $zip->open($this->params['base'] . '/dist/zips/' . $plg . '.zip', \ZipArchive::CREATE);
+                        $zipFile = $this->params['base'] . '/dist/zips/' . $plg . '.zip';
+
+                        if (!$this->openZip($zip, $zipFile)) {
+                            continue;
+                        }
 
                         // Process the files to zip
                         $this->addFiles($zip, $p2);
 
                         // Close the zip archive
-                        $zip->close();
+                        $this->closeZip($zip, $zipFile);
                     }
                 }
 
@@ -542,7 +621,11 @@ class Package extends Base
                 // Package file
                 $zip = new \ZipArchive();
 
-                $zip->open($this->params['base'] . '/dist/zips/tpl_' . $entry . '.zip', \ZipArchive::CREATE);
+                $zipFile = $this->params['base'] . '/dist/zips/tpl_' . $entry . '.zip';
+
+                if (!$this->openZip($zip, $zipFile)) {
+                    continue;
+                }
 
                 $this->printTaskInfo("Template " . $p);
 
@@ -550,7 +633,7 @@ class Package extends Base
                 $this->addFiles($zip, $p);
 
                 // Close the zip archive
-                $zip->close();
+                $this->closeZip($zip, $zipFile);
             }
         }
 
@@ -568,13 +651,21 @@ class Package extends Base
     {
         $zip = new \ZipArchive();
 
+        $pkg_path = $this->current . "/administrator/manifests/packages/pkg_" . $this->getExtensionName();
+
+        if (!is_file($pkg_path . ".xml")) {
+            $this->errors[] = 'The package manifest ' . $pkg_path . '.xml does not exist';
+
+            return;
+        }
+
         // Instantiate the zip archive (overwrite a package of the same version built before)
-        $zip->open($this->target, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        if (!$this->openZip($zip, $this->target, \ZipArchive::CREATE | \ZipArchive::OVERWRITE)) {
+            return;
+        }
 
         // Process the files to zip
         $this->addFiles($zip, $this->params['base'] . '/dist/zips/');
-
-        $pkg_path = $this->current . "/administrator/manifests/packages/pkg_" . $this->getExtensionName();
 
         $zip->addFile($pkg_path . ".xml", "pkg_" . $this->getExtensionName() . ".xml");
 
@@ -596,6 +687,6 @@ class Package extends Base
         }
 
         // Close the zip archive
-        $zip->close();
+        $this->closeZip($zip, $this->target);
     }
 }
