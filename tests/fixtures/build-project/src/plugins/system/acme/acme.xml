@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="system" method="upgrade">
+	<name>plg_system_acme</name>
+	<version>##VERSION##</version>
+	<files>
+		##FILES##
+	</files>
+	<languages folder="administrator/language">
+		##LANGUAGE_FILES##
+	</languages>
+	<media folder="media/plg_system_acme" destination="plg_system_acme">
+		##MEDIA_FILES##
+	</media>
+</extension>
