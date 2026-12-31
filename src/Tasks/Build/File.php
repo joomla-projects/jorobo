@@ -189,6 +189,7 @@ class File extends Base
 
         // Version & Date Replace
         $this->replaceInFile($xmlFile);
+        $this->replaceManifestElements($xmlFile);
         $this->replaceInFile($scriptFile);
         $this->replaceInFile($configFile);
         $this->replaceInFile($helperFile);

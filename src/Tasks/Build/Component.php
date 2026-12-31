@@ -232,6 +232,7 @@ class Component extends Base
 
         // Version & Date Replace
         $this->replaceInFile($xmlFile);
+        $this->replaceManifestElements($xmlFile);
         $this->replaceInFile($scriptFile);
         $this->replaceInFile($configFile);
 

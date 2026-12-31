@@ -93,6 +93,8 @@ class Package extends Base
             ->to([$this->getDate(), date('Y'), $this->getJConfig()->version])
             ->run();
 
+        $this->replaceManifestElements($xmlFile);
+
         if (is_file($sourceFolder . "/" . $this->getExtensionName() . "/script.php")) {
             $this->taskFilesystemStack()
                 ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERY_VERBOSE)
