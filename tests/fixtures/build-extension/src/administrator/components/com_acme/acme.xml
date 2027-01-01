@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+	<name>com_acme</name>
+	<creationDate>##DATE##</creationDate>
+	<version>##VERSION##</version>
+	<files folder="components/com_acme">
+		##FRONTEND_COMPONENT_FILES##
+	</files>
+	<media folder="media/com_acme" destination="com_acme">
+		##MEDIA_FILES##
+	</media>
+	<administration>
+		<files folder="administrator/components/com_acme">
+			##BACKEND_COMPONENT_FILES##
+		</files>
+	</administration>
+</extension>
