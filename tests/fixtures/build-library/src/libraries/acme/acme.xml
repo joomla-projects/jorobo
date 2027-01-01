@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="library" method="upgrade">
+	<name>lib_acme</name>
+	<libraryname>acme</libraryname>
+	<creationDate>##DATE##</creationDate>
+	<copyright>(C) ##YEAR## Acme</copyright>
+	<version>##VERSION##</version>
+	<files>
+		##LIBRARYFILES##
+	</files>
+	<languages folder="administrator/language">
+		##BACKEND_LANGUAGE_FILES##
+	</languages>
+	<languages folder="language">
+		##FRONTEND_LANGUAGE_FILES##
+	</languages>
+	<media destination="lib_acme" folder="media">
+		##MEDIA_FILES##
+	</media>
+</extension>
