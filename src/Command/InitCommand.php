@@ -63,6 +63,16 @@ class InitCommand extends Command
             return Command::FAILURE;
         }
 
+        $name = $io->ask('What is the name of the extension? (e.g. weblinks)', $this->getDefaultProjectName(), function ($answer) {
+            $answer = strtolower(trim((string) $answer));
+
+            if (!preg_match('/^[a-z0-9_]+$/', $answer)) {
+                throw new \RuntimeException('The extension name may only contain letters, digits and underscores.');
+            }
+
+            return $answer;
+        });
+
         // Do we initialise with all features?
         $all = $io->ask('Do you want to initialise with all options? (JoRobo, gitignore, codestyle, phpstan, tests)', 'yes');
 
@@ -74,6 +84,7 @@ class InitCommand extends Command
         $io->writeln('Setting up JoRobo');
         $this->copy(JOROBO_ROOT . '/assets/init/RoboFile.php', JPATH_ROOT . '/RoboFile.php');
         $this->copy(JOROBO_ROOT . '/assets/init/jorobo.dist.ini', JPATH_ROOT . '/jorobo.dist.ini');
+        $this->replaceProjectName(JPATH_ROOT . '/jorobo.dist.ini', $name);
 
         if ($all == 'yes' || $io->ask('Want to add codestyle checks?', 'yes') === 'yes') {
             $io->writeln('Setting up codestyle checks');
@@ -104,6 +115,49 @@ class InitCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Derive a default extension name from the composer package name or the folder name
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getDefaultProjectName(): string
+    {
+        $name     = basename(JPATH_ROOT);
+        $composer = json_decode((string) @file_get_contents(JPATH_ROOT . '/composer.json'));
+
+        if (isset($composer->name) && \is_string($composer->name)) {
+            $parts = explode('/', $composer->name);
+            $name  = end($parts);
+        }
+
+        $name = preg_replace('/[^a-z0-9_]/', '', strtolower($name));
+
+        return $name !== '' ? $name : 'extension';
+    }
+
+    /**
+     * Replace the ##PROJECT## placeholder in the given file
+     *
+     * @param   string  $file  The file to update
+     * @param   string  $name  The extension name
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function replaceProjectName(string $file, string $name): void
+    {
+        $content = @file_get_contents($file);
+
+        if ($content === false || !str_contains($content, '##PROJECT##')) {
+            return;
+        }
+
+        file_put_contents($file, str_replace('##PROJECT##', $name, $content));
     }
 
     /**

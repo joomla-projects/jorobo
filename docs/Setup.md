@@ -24,7 +24,7 @@ composer require --dev joomla-projects/jorobo
 vendor/bin/jorobo init
 ```
 
-`vendor/bin/jorobo init` copies a default `RoboFile.php` and a `jorobo.dist.ini` into the repository root. Edit `jorobo.dist.ini` (or copy it to `jorobo.ini`) to configure your extension name, version, and deploy targets.
+`vendor/bin/jorobo init` first asks for the extension name (e.g. `weblinks`; letters, digits and underscores). The default is taken from the package name in `composer.json`, or from the folder name. It then copies a default `RoboFile.php` and a `jorobo.dist.ini` into the repository root and writes the name into the `extension` setting of `jorobo.dist.ini`, replacing the `##PROJECT##` placeholder. Edit `jorobo.dist.ini` (or copy it to `jorobo.ini`) to configure the version and deploy targets.
 
 ---
 
